@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 // Verzija iz package.json: 1.1.0 se prikazuje kao 1.1, a 1.1.1 kao 1.1.1.
 const verzija = JSON.parse(readFileSync("package.json", "utf8")).version.replace(/\.0$/, "");
@@ -8,7 +8,9 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 await build({ entryPoints: ["src/main.ts"], outfile: "dist/app.js", bundle: true, minify: true, format: "iife", target: "es2022", charset: "utf8", define: { __VERSION__: JSON.stringify(verzija) } });
 copyFileSync("src/print/logo.png", "dist/logo.png");
-copyFileSync("src/index.html", "dist/index.html");
+// Oznaka gradnje u imenima skripte i stila: preglednik ne smije uzeti staru kopiju iz keša nakon objave.
+const oznaka = `${verzija}-${Date.now().toString(36)}`;
+writeFileSync("dist/index.html", readFileSync("src/index.html", "utf8").replace('href="print.css"', `href="print.css?v=${oznaka}"`).replace('src="app.js"', `src="app.js?v=${oznaka}"`));
 copyFileSync("src/print/print.css", "dist/print.css");
 // Elaborat objavljen uz aplikaciju (data/elaborat.json) učitava se automatski.
 if (existsSync("data/elaborat.json")) copyFileSync("data/elaborat.json", "dist/elaborat.json");

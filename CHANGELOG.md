@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.3.3
+- Nakon objave se uvijek učitava nova verzija (skripta i stil imaju oznaku gradnje).
+
 ## 1.3.2
 - Omjer sortimenata: sve stavke su po defaultu rasklopljene.
 
