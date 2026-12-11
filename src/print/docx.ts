@@ -1,8 +1,7 @@
-import { AlignmentType, BorderStyle, Document, HeightRule, Packer, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
+import { AlignmentType, BorderStyle, Document, HeightRule, Packer, Paragraph, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
 import type { Obrazac, PrintRow, Sekcija } from "./model";
 
 const W = [1500, 900, 900, 900, 900, 900, 900, 900, 900] as const;
-const ZELENA = "C4D79B", SVIJETLA = "EBF1DE", TAMNIJA = "D8E4BC";
 const KLASE = ["6-10", "11-20", "21-30", "31-50", "51-80", "81 i..."];
 
 type Ivica = "crna" | "siva" | "nema";
@@ -10,7 +9,7 @@ const ivica = (i: Ivica) => (i === "nema" ? { style: BorderStyle.NIL, size: 0, c
   : { style: BorderStyle.SINGLE, size: i === "crna" ? 6 : 2, color: i === "crna" ? "000000" : "D9D9D9" });
 
 interface Opcije {
-  readonly span?: number; readonly bold?: boolean; readonly fill?: string; readonly align?: (typeof AlignmentType)[keyof typeof AlignmentType];
+  readonly span?: number; readonly bold?: boolean; readonly align?: (typeof AlignmentType)[keyof typeof AlignmentType];
   readonly top?: Ivica; readonly bottom?: Ivica; readonly left?: Ivica; readonly right?: Ivica;
 }
 const celija = (col: number, text: string, o: Opcije = {}): TableCell => {
@@ -20,7 +19,6 @@ const celija = (col: number, text: string, o: Opcije = {}): TableCell => {
     width: { size: W.slice(col, col + span).reduce((a, b) => a + b, 0), type: WidthType.DXA },
     margins: { left: 40, right: 40, top: 0, bottom: 0 },
     verticalAlign: VerticalAlign.CENTER,
-    shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: "auto" } : undefined,
     borders: { top: ivica(o.top ?? "crna"), bottom: ivica(o.bottom ?? "crna"), left: ivica(o.left ?? "crna"), right: ivica(o.right ?? "crna") },
     children: [new Paragraph({ alignment: o.align ?? AlignmentType.LEFT, children: [new TextRun({ text, bold: o.bold })] })],
   });
@@ -40,10 +38,10 @@ const zaglavlje = (): TableRow[] => {
 };
 
 const redPodataka = (r: PrintRow): TableRow => {
-  const fill = r.kind === "suma" ? ZELENA : undefined;
+  const suma = r.kind === "suma";
   return red([
-    celija(0, r.label, { bold: true, fill }),
-    ...r.cells.map((v, i) => celija(i + 1, v, { fill, align: AlignmentType.RIGHT, bold: r.kind === "ukupno" || i >= 6 })),
+    celija(0, r.label, { bold: true }),
+    ...r.cells.map((v, i) => celija(i + 1, v, { align: AlignmentType.RIGHT, bold: suma || r.kind === "ukupno" || i >= 6 })),
   ]);
 };
 const redoviSekcije = (s: Sekcija): TableRow[] => [
@@ -56,7 +54,7 @@ const redoviInfo = (info: Obrazac["info"]): TableRow[] => {
   const siva: Opcije = { top: "siva", bottom: "siva", left: "siva", right: "siva" };
   return info.map(([label, value], i) => red([
     celija(0, label, { ...siva, span: 5, bold: true }),
-    celija(5, value, { ...siva, span: 3, bold: true, fill: i === 1 || i === 2 ? TAMNIJA : SVIJETLA, align: i < 2 ? AlignmentType.LEFT : AlignmentType.CENTER }),
+    celija(5, value, { ...siva, span: 3, bold: true, align: i < 2 ? AlignmentType.LEFT : AlignmentType.CENTER }),
     celija(8, "", siva),
   ]));
 };

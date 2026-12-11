@@ -11,15 +11,26 @@ type Key = Exclude<keyof Red, "vrsta">;
 const cells = (v: Vals, cols: readonly number[]): number[] => [...cols.map((i) => v[i] ?? 0), zbir(v)];
 const glave = (prva: string, cols: readonly number[]): string[] => [prva, ...cols.map((i) => KLASE[i]!), "Ukupno"];
 
+// Poslije sječe se ne prikazuje u minusu; ćelije gdje je doznaka premašila stanje se samo obilježe.
+const PREMASAJ: Partial<Record<Key, { prije: Key; doz: Key; eps: number }>> = {
+  d: { prije: "b", doz: "c", eps: 0.005 }, nOst: { prije: "nA", doz: "nDoz", eps: 0.5 },
+};
+function manjak(redovi: readonly Red[], key: Key, cols: readonly number[]): boolean[] | undefined {
+  const p = PREMASAJ[key];
+  if (!p) return undefined;
+  const po = cols.map((i) => redovi.some((r) => (r[p.prije][i] ?? 0) - (r[p.doz][i] ?? 0) < -p.eps));
+  return [...po, po.some(Boolean)];
+}
+
 function poKlasama(naslov: string, t: Taksacija, key: Key, cols: readonly number[], dec = 2): HTMLElement {
   const rows: Row[] = [];
   for (const [naziv, cet] of [["Četinari", true], ["Lišćari", false]] as const) {
     const grupa = poGrupi(t.redovi, cet);
     if (!grupa.length) continue;
-    rows.push(...grupa.map((r): Row => ({ label: r.vrsta, cells: cells(r[key], cols) })));
-    rows.push({ label: naziv, cells: cells(kolona(grupa, key), cols), kind: "sum" });
+    rows.push(...grupa.map((r): Row => ({ label: r.vrsta, cells: cells(r[key], cols), manjak: manjak([r], key, cols) })));
+    rows.push({ label: naziv, cells: cells(kolona(grupa, key), cols), kind: "sum", manjak: manjak(grupa, key, cols) });
   }
-  rows.push({ label: "UKUPNO", cells: cells(kolona(t.redovi, key), cols), kind: "total" });
+  rows.push({ label: "UKUPNO", cells: cells(kolona(t.redovi, key), cols), kind: "total", manjak: manjak(t.redovi, key, cols) });
   return tabela(naslov, glave("Vrsta drveća", cols), rows, dec);
 }
 

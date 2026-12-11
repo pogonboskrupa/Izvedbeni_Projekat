@@ -5,7 +5,7 @@
   body.printing > :not(#print) { display: none !important; }
   body.printing #print { display: block; }
   .strana + .strana { break-before: page; }
-  .strana table { width: 435pt; margin: 0 auto; table-layout: fixed; border-collapse: collapse; font: 7pt/1 Arial, Helvetica, sans-serif; color: #000; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .strana table { width: 435pt; margin: 0 auto; table-layout: fixed; border-collapse: collapse; font: 7pt/1 Arial, Helvetica, sans-serif; color: #000; white-space: nowrap;  }
   .strana col.prva { width: 75pt; }
   .strana col.ostale { width: 45pt; }
   .strana tr { height: 10.2pt; }
@@ -13,9 +13,9 @@
   .strana td.b { font-weight: 700; }
   .strana td.c { text-align: center; }
   .strana td.r { text-align: right; }
-  .strana td.suma { background: #c4d79b; }
-  .strana td.svijetla { background: #ebf1de; }
-  .strana td.tamnija { background: #d8e4bc; }
+  /* Štampa je bez boja (tamno ispadne na printeru); sumarni redovi su podebljani. */
+  .strana td.suma { font-weight: 700; }
+  .strana td { background: none !important; }
   .strana td.siva { border-color: #d9d9d9; }
   .strana td.bez { border: 0; }
   .strana td.naslov { border: 0; border-top: 0.5pt solid #000; }
