@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.5.2
+- Omjer sortimenata: uklonjena napomena o doznaci i otpatku.
+
 ## 1.5.1
 - Odjel s jednim odsjekom: Tekstualni dio piše samo o odjelu (bez riječi odsjek i oznake odsjeka). Upozorenje u Prijavi, Zapisniku, Omjeru i Tekstualnom dijelu ako odsjek sa zalihom nema unesenu doznaku ili omjer.
 

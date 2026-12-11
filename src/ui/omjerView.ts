@@ -73,6 +73,5 @@ export function omjerView(ctx: Ctx): HTMLElement {
   const kartice = pocetak.grupe.map((g) => karticaGrupe(ctx, g, refresh));
   kontrole.replaceChildren(upozorenja(pocetak.upozorenja));
   return h("div", { className: "stack" },
-    h("p", { className: "note" }, "Doznaka po grupama dolazi iz kartice Taksacija. Otpadak se računa kao doznaka minus iskorištenje."),
     kontrole, h("div", { className: "cards" }, ...kartice.map((k) => k.el)), omjerStampa(ctx));
 }
