@@ -6,7 +6,7 @@ Web aplikacija za taksacione podatke i omjer sortimenata po odsjecima, sa štamp
 
 ## Korištenje
 1. Otvori aplikaciju i izaberi `elaborat.json` (samo prvi put).
-2. Izaberi GJ, odjel i odsjek; unesi doznaku i sortimente.
+2. Izaberi GJ, odjel i odsjek. U tabu **Taksacioni podaci** izaberi izvor: *Iz elaborata* (automatski po izabranom odsjeku) ili *Ručni unos po ha* (m³/ha i kom/ha, preračun na površinu odsjeka). Zatim unesi doznaku, a u tabu **Omjer sortimenata** sortimente.
 3. **Štampaj** ili **Preuzmi Word**.
 4. Povremeno **Preuzmi kopiju unosa** (brisanje podataka preglednika briše i unos).
 
