@@ -39,10 +39,11 @@ nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}nav 
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:12px;align-items:start}.omjer td input{width:90px}.omjer th{white-space:normal}
 summary{cursor:pointer;display:flex;gap:10px;align-items:baseline}summary h3{display:inline}details>button{margin:8px 0}
 footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:13px}
+.forma{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:8px 0}.forma label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.forma label.siroko{grid-column:1/-1}.forma input,.forma select,.forma textarea{font-size:14px;color:var(--ink);width:100%}.forma textarea{font:inherit;background:var(--entry);border:1px solid var(--line);border-radius:5px;padding:6px 8px}.forma input{background:var(--entry)}.dok-pregled{display:flex;flex-direction:column;gap:12px;overflow-x:auto}
 .stampa{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;max-width:90vw}
 </style>
-<header><h1>Izvedbeni projekat</h1><small id="status" role="status">Učitavam…</small></header>
+<header><h1>Izvedbeni projekat <small id="verzija"></small></h1><small id="status" role="status">Učitavam…</small></header>
 <section id="uvod" class="block stack" hidden>
   <h3>Učitaj elaborat</h3>
   <p class="note">Izaberi fajl elaborat.json. Ostaje u ovom pregledniku i ne šalje se na internet.</p>

@@ -11,8 +11,8 @@ export const SORTIMENTI: Record<Grupa, readonly Sortiment[]> = {
   cet: [
     s("fl", "Trupci F i L", "Oblovina"), s("pt1", "PT 1", "Oblovina"), s("pt2", "PT 2", "Oblovina"),
     s("pt3", "PT 3", "Oblovina"), s("obl", "Ostala oblovina", "Oblovina"),
-    s("jam", "Jamsko drvo / škart", "Ostalo tehničko"), s("sip", "Šip", "Ostalo tehničko"),
-    s("tt", "TT", "Ostalo tehničko"), s("rd", "RD", "Ostalo tehničko"), s("std", "Sitno tehničko", "Ostalo tehničko"),
+    s("jam", "Jamsko drvo", "Ostalo tehničko"), s("sip", "Šip", "Ostalo tehničko"),
+    s("tt", "TT", "Ostalo tehničko"), s("rd", "RD", "Ostalo tehničko"), s("std", "Škart", "Ostalo tehničko"),
     s("dugo", "Celuloza u dugom", "Prostorno"), s("cij", "Cijepana celuloza", "Prostorno"),
   ],
   buk: [

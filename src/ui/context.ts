@@ -1,4 +1,5 @@
-import { izracunaj, type Taksacija } from "../calc/taksacija";
+import { izracunajOmjer, type Omjer } from "../calc/omjer";
+import { doznakaPoGrupi, izracunaj, type Taksacija } from "../calc/taksacija";
 import type { Store } from "../store";
 import type { Elaborat, Odsjek, OdsjekState } from "../types";
 import { odsjekId } from "../types";
@@ -14,6 +15,10 @@ export interface Ctx {
 export const taksacijaZa = (data: Elaborat, o: Odsjek, s: OdsjekState): Taksacija =>
   izracunaj(o, s, data.prirast[`${o.gjBr}|${o.gk}`], data.normale[String(o.gk)]);
 
+export const omjerZa = (ctx: Ctx): Omjer => {
+  const s = ctx.store.get(odsjekId(ctx.odsjek));
+  return izracunajOmjer(s.omjer, doznakaPoGrupi(taksacijaZa(ctx.data, ctx.odsjek, s).redovi), ctx.store.cjenovnik());
+};
 export const stanje = (ctx: Ctx): OdsjekState => ctx.store.get(odsjekId(ctx.odsjek));
 export const izmijeni = (ctx: Ctx, f: (s: OdsjekState) => OdsjekState): void =>
   ctx.store.set(odsjekId(ctx.odsjek), f(stanje(ctx)));

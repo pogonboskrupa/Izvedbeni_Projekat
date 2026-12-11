@@ -1,6 +1,6 @@
 import { SVE_VRSTE, nule } from "./calc/vals";
 import { SORTIMENTI, cijenaKljuc, prazanCjenovnik } from "./calc/omjer";
-import { GRUPE, defaultState, type Cjenovnik, type Elaborat, type OdsjekState, type PoVrstama } from "./types";
+import { GRUPE, defaultState, type Cjenovnik, type Elaborat, type Obrasci, type OdsjekState, type PoVrstama } from "./types";
 
 // Uvezeni JSON i podaci iz baze su nepouzdani: preuzimaju se samo poznati ključevi i konačni nenegativni brojevi.
 const obj = (x: unknown): Record<string, unknown> =>
@@ -56,10 +56,16 @@ export function parseElaborat(text: string): Elaborat {
   return { ...(m as unknown as Elaborat), cjenovnik: parseCjenovnik(m.cjenovnik) };
 }
 
+const OBRAZAC_KLJUC = /^(_|\d+_[\d~A-Za-z-]+)$/, POLJE_KLJUC = /^[a-z0-9_]{1,24}$/;
+export function parseObrasci(x: unknown): Obrasci {
+  return Object.fromEntries(Object.entries(obj(x)).filter(([k]) => OBRAZAC_KLJUC.test(k)).slice(0, 500).map(([k, o]) => [k,
+    Object.fromEntries(Object.entries(obj(o)).filter(([f, v]) => POLJE_KLJUC.test(f) && typeof v === "string").slice(0, 80).map(([f, v]) => [f, (v as string).slice(0, 600)]))]));
+}
+
 export const ID_RE = /^\d+_[\d~A-Za-z-]+_\d+_[\d.]+$/;
-export function parseBackup(text: string): { projekti: Record<string, OdsjekState>; cjenovnik: Cjenovnik | null } {
+export function parseBackup(text: string): { projekti: Record<string, OdsjekState>; cjenovnik: Cjenovnik | null; obrasci: Obrasci } {
   const m = obj(JSON.parse(text));
   if (m.version !== 1) throw new Error("Fajl nije kopija iz ove aplikacije.");
   const projekti = Object.fromEntries(Object.entries(obj(m.projekti)).filter(([k]) => ID_RE.test(k)).map(([k, v]) => [k, parseState(v)]));
-  return { projekti, cjenovnik: m.cjenovnik === undefined ? null : parseCjenovnik(m.cjenovnik) };
+  return { projekti, cjenovnik: m.cjenovnik === undefined ? null : parseCjenovnik(m.cjenovnik), obrasci: parseObrasci(m.obrasci) };
 }

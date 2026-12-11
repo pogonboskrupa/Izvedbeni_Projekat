@@ -22,3 +22,18 @@
   .strana td.nt { border-top: 0; }
   .strana td.nb { border-bottom: 0; }
 }
+
+/* Dokumenti (prijava sječe, zapisnik, omjer): isti izgled u pregledu na ekranu i na štampi. */
+.dok-str { background: #fff; color: #000; font: 10pt/1.15 Arial, Helvetica, sans-serif; page: dok; width: 496pt; padding: 12pt; border: 1px solid #c8c8c8; box-sizing: content-box; }
+.dok-str p { margin: 0; min-height: 1.15em; }
+.dok-str table { border-collapse: collapse; table-layout: fixed; margin: 0; white-space: normal; }
+.dok-str td { border: 0.5pt solid #000; padding: 0 3pt; vertical-align: middle; overflow-wrap: anywhere; }
+.dok-str td.bez, .dok-str table.bezokvira td { border: 0; }
+.dok-str table.isprekidano tr + tr td { border-top: 0.5pt dotted #000; }
+.dok-str img.logo { width: 112pt; height: auto; display: block; }
+.dok-str .ok { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0 auto; white-space: nowrap; }
+@page dok { size: A4; margin: 10mm 10mm 18mm 25mm; }
+@media print {
+  body.printing .dok-str { border: 0; padding: 0; width: auto; }
+  .dok-str + .dok-str { break-before: page; }
+}

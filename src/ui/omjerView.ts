@@ -1,15 +1,10 @@
-import { NAZIV_GRUPE, SORTIMENTI, izracunajOmjer, type Kategorija, type Omjer, type OmjerGrupe } from "../calc/omjer";
-import { doznakaPoGrupi } from "../calc/taksacija";
+import { NAZIV_GRUPE, SORTIMENTI, type Kategorija, type OmjerGrupe } from "../calc/omjer";
 import { parseBroj } from "../parse";
-import { izmijeni, stanje, taksacijaZa, upozorenja, type Ctx } from "./context";
+import { izmijeni, omjerZa, stanje, upozorenja, type Ctx } from "./context";
 import { fmt, h, kopiraj, pct } from "./dom";
+import { omjerStampa } from "./omjerStampa";
 
 const KATEGORIJE: readonly Kategorija[] = ["Oblovina", "Ostalo tehničko", "Prostorno"];
-
-export const omjerZa = (ctx: Ctx): Omjer => {
-  const s = stanje(ctx);
-  return izracunajOmjer(s.omjer, doznakaPoGrupi(taksacijaZa(ctx.data, ctx.odsjek, s).redovi), ctx.store.cjenovnik());
-};
 
 function karticaGrupe(ctx: Ctx, pocetak: OmjerGrupe, refresh: () => void): { el: HTMLElement; update: (g: OmjerGrupe) => void } {
   const g = pocetak.grupa;
@@ -79,5 +74,5 @@ export function omjerView(ctx: Ctx): HTMLElement {
   kontrole.replaceChildren(upozorenja(pocetak.upozorenja));
   return h("div", { className: "stack" },
     h("p", { className: "note" }, "Doznaka po grupama dolazi iz kartice Taksacija. Otpadak se računa kao doznaka minus iskorištenje."),
-    kontrole, h("div", { className: "cards" }, ...kartice.map((k) => k.el)));
+    kontrole, h("div", { className: "cards" }, ...kartice.map((k) => k.el)), omjerStampa(ctx));
 }

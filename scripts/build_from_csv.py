@@ -31,6 +31,7 @@ MAPA = {  # "grupa.sortiment": (kategorija, početak vrste, klasa)
     "cet.fl": ("TRUPCI ZA FURNIR", "Jela, smrča, bor", None),
     "cet.pt1": ("TRUPCI ZA REZANJE", "Jela (", "I klasa"), "cet.pt2": ("TRUPCI ZA REZANJE", "Jela (", "II klasa"), "cet.pt3": ("TRUPCI ZA REZANJE", "Jela (", "III klasa"),
     "cet.sip": ("Š I P O V I", "Jela, smrča i bor", None), "cet.rd": ("RUDNO DRVO", "Jela, smrča, bor", None),
+    "cet.std": ("DRVO ZA IZRADU CELULOZE", "Škart (četinari)", None),
     "cet.dugo": ("DRVO ZA IZRADU CELULOZE", "Četinarska celuloza u dugom jela/smrča", None),
     "cet.cij": ("DRVO ZA IZRADU CELULOZE", "Četinarska celuloza jela/smrča (1-2 m)", None),
     "buk.fl": ("TRUPCI ZA FURNIR", "Bukva", "«F»"),

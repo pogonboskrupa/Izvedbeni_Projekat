@@ -8,10 +8,14 @@ import { cijeneView } from "./ui/cijeneView";
 import type { Ctx } from "./ui/context";
 import { fmt, h } from "./ui/dom";
 import { omjerView } from "./ui/omjerView";
+import { prijavaView } from "./ui/prijavaView";
 import { recapView } from "./ui/recapView";
 import { taksacijaView } from "./ui/taksacijaView";
+import { zapisnikView } from "./ui/zapisnikView";
 
-const TABS = [["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Odjel", recapView], ["Cjenovnik", cijeneView]] as const;
+import { VERZIJA } from "./version";
+
+const TABS = [["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Prijava sječe", prijavaView], ["Zapisnik", zapisnikView], ["Odjel", recapView], ["Cjenovnik", cijeneView]] as const;
 const SEL = "izvedbeni.izbor";
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -111,8 +115,8 @@ function app(data: Elaborat, store: Store): void {
     if (!f) return;
     try {
       if (f.size > 2_000_000) throw new Error("Fajl je prevelik.");
-      const { projekti, cjenovnik } = parseBackup(await f.text());
-      store.restore(projekti, cjenovnik);
+      const { projekti, cjenovnik, obrasci } = parseBackup(await f.text());
+      store.restore(projekti, cjenovnik, obrasci);
       toast(`Učitano odsjeka: ${Object.keys(projekti).length}.`);
       render();
     } catch (e) {
@@ -178,4 +182,5 @@ async function start(): Promise<void> {
   $("uvod").hidden = false;
   $("status").textContent = "";
 }
+$("verzija").textContent = `v${VERZIJA}`;
 void start();

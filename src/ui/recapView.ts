@@ -1,21 +1,15 @@
 import { NAZIV_GRUPE, SORTIMENTI } from "../calc/omjer";
 import { intenzitet, kolona } from "../calc/taksacija";
 import { zbir } from "../calc/vals";
-import { GRUPE, odsjekId } from "../types";
-import { stanje, taksacijaZa, upozorenja, type Ctx } from "./context";
+import { GRUPE } from "../types";
+import { upozorenja, type Ctx } from "./context";
+import { stavkeOdjela } from "./odjel";
 import { h, pct } from "./dom";
-import { omjerZa } from "./omjerView";
 import { tabela, type Row } from "./table";
 
 export function recapView(ctx: Ctx): HTMLElement {
   const { odsjek } = ctx;
-  const stavke = ctx.data.odsjeci
-    .filter((o) => o.gjBr === odsjek.gjBr && o.odjel === odsjek.odjel)
-    .sort((a, b) => a.odsjek - b.odsjek)
-    .map((o) => {
-      const c: Ctx = { ...ctx, odsjek: o };
-      return { o, s: stanje(c), t: taksacijaZa(ctx.data, o, stanje(c)), om: omjerZa(c), id: odsjekId(o) };
-    });
+  const stavke = stavkeOdjela(ctx);
   const suma = (f: (x: (typeof stavke)[number]) => number): number => stavke.reduce((a, x) => a + f(x), 0);
   const kolone = [
     (x: (typeof stavke)[number]) => x.t.povrsina,

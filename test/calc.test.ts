@@ -84,3 +84,16 @@ test("ručni unos po ha se množi površinom odsjeka", () => {
   blizu(t.redovi[0]!.a[2]!, 120);
   blizu(t.redovi[0]!.nA[2]!, 200);
 });
+
+test("dokumenti za štampu se grade iz zbira odjela", async () => {
+  const { zbrojiOdjel } = await import("../src/calc/odjel");
+  const { omjerDokument } = await import("../src/print/omjerDok");
+  const { zapisnikDokument } = await import("../src/print/zapisnikDok");
+  const { prijavaDokument } = await import("../src/print/prijavaDok");
+  const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 100, 0, 0, 0, 0] }, omjer: { cet: {}, buk: { pt1: 40 }, plem: {} } };
+  const t = izracunaj(odsjek, s, prirast, undefined);
+  const z = zbrojiOdjel([{ s, t }], cjenovnik);
+  assert.equal(omjerDokument("1", "PROBNA JEDINICA", z, cjenovnik, {}).strane.length, 4);
+  assert.equal(zapisnikDokument("1", "PROBNA JEDINICA", t.redovi, z, {}).strane.length, 3);
+  assert.equal(prijavaDokument(odsjek, [{ o: odsjek, t }], {}).strane.length, 1);
+});

@@ -32,6 +32,9 @@ export interface OdsjekState {
   readonly rucno: { readonly v: PoVrstama; readonly n: PoVrstama }; // ručni unos po ha (m³/ha, kom/ha)
 }
 export type Izvor = "elaborat" | "rucno";
+// Ručno upisani tekst obrazaca (prijava sječe, zapisnik, troškovi), po odjelu; ključ "_" vrijedi za sve odjele.
+export type Obrazac = Readonly<Record<string, string>>;
+export type Obrasci = Readonly<Record<string, Obrazac>>;
 export interface Cijena { readonly prodaja: number | null; readonly panj: number | null }
 export type Cjenovnik = Readonly<Record<string, Cijena>>; // ključ "grupa.sortiment"
 
