@@ -57,7 +57,7 @@ function karticaGrupe(ctx: Ctx, pocetak: OmjerGrupe, refresh: () => void): { el:
 
   const update = (x: OmjerGrupe): void => updaters.forEach((u) => u(x));
   update(pocetak);
-  const details = h("details", { className: "block", open: pocetak.doznaka > 0 || pocetak.iskoristenje > 0 },
+  const details = h("details", { className: "block", open: true },
     h("summary", {}, h("h3", {}, NAZIV_GRUPE[g]), naslov), copy, h("div", { className: "scroll" }, table));
   return { el: details, update };
 }

@@ -17,7 +17,7 @@ export function omjerStampa(ctx: Ctx): HTMLElement {
     return omjerDokument(ctx.odsjek.odjel, ctx.odsjek.gj, zbirOdjela(ctx, stavke), ctx.store.cjenovnik(), p.polja());
   };
   const dok = dokumentAkcije(ctx, napravi, imeFajla("Omjer sortimenata", ctx));
-  return h("details", { className: "block" },
+  return h("details", { className: "block", open: true },
     h("summary", {}, h("h3", {}, "Štampa omjera sortimenata za odjel"), h("small", {}, `odjel ${ctx.odsjek.odjel}, svi odsjeci`)),
     h("p", { className: "note" }, "Štampa zbraja sve odsjeke odjela. Troškovi se upisuju ručno; stavke po čl. 67 ZOŠ (4 % i 5 %) se računaju iz vrijednosti na panju."),
     dok.akcije,

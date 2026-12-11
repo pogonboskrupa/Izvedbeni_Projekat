@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.3.2
+- Omjer sortimenata: sve stavke su po defaultu rasklopljene.
+
 ## 1.3.1
 - Štampa: uklonjeno zaglavlje i podnožje koje preglednik sam dodaje (datum, naslov, link, broj stranice).
 
