@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.5
+- Postavke: podtabovi (Gazdinske klase, Sistemi gazdovanja). Gazdinske klase: pretraga i filter klasa bez opisa. Sistemi: lista lijevo, široki uređivač desno, brojač paragrafa i pregled koje klase koriste sistem.
+
 ## 1.4.2
 - Ispravke: troškovi u omjeru čitaju brojeve kao ostala polja (npr. 12.5 više nije 125); površina 0 u sigurnosnoj kopiji se ignoriše; tekstualni dio ne dijeli nulom.
 

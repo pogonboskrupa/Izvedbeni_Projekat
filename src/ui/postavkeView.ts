@@ -3,18 +3,18 @@ import type { Ctx } from "./context";
 import { h } from "./dom";
 import { ucitaj } from "./tekstView";
 
-// Isti ključ kao u tabu Tekstualni dio: opis upisan ovdje ulazi u tekst svakog odjela te gazdinske klase.
+// Isti ključevi kao u tabu Tekstualni dio: što se upiše ovdje ulazi u tekst svakog odjela te gazdinske klase.
 const kljuc = (gk: number): string => `t_g_gk_${gk}`;
+const kljucSistema = (gk: number): string => `t_g_gksis_${gk}`;
+
+// Pamti se između ponovnih crtanja prikaza (svaka izmjena sistema crta prikaz iznova).
+const POD = [["gk", "Gazdinske klase"], ["sis", "Sistemi gazdovanja"]] as const;
+const stanje = { pod: "gk" as (typeof POD)[number][0], sistem: 0, trazi: "", samoBez: false };
 
 export function postavkeView(ctx: Ctx): HTMLElement {
   const gkovi = [...new Set(ctx.data.odsjeci.map((o) => o.gk))].sort((a, b) => a - b);
   const broj = (gk: number): number => ctx.data.odsjeci.filter((o) => o.gk === gk).length;
   const opisi = (): Readonly<Record<string, string>> => ctx.store.obrazac("_");
-  const lista = h("div", { className: "stack" });
-  const traka = h("p", { className: "note" });
-  const unesenih = (): number => gkovi.filter((g) => (opisi()[kljuc(g)] ?? "").trim() !== "").length;
-  const osvjezi = (): void => { traka.textContent = `Opis je unesen za ${unesenih()} od ${gkovi.length} gazdinskih klasa.`; };
-
   const sviSistemi = (): Sistem[] => sistemi(opisi());
   const spremiSisteme = (lista: readonly Sistem[]): void => {
     const patch: Record<string, string> = { t_g_sistemi: lista.map((x) => x.naziv.replace(/\|/g, "/")).join("|") };
@@ -22,51 +22,92 @@ export function postavkeView(ctx: Ctx): HTMLElement {
     ctx.store.setObrazac("_", patch);
     ctx.rerender();
   };
+  const zadaniOpisi = { v: {} as Readonly<Record<string, string>> };
 
-  const crtaj = (zadani: Readonly<Record<string, string>>): void => {
-    lista.replaceChildren(...gkovi.map((gk) => {
-      const spremljeno = opisi()[kljuc(gk)] ?? "", def = zadani[kljuc(gk)] ?? "";
-      const unos = h("textarea", { rows: 3, maxLength: 1500, value: spremljeno || def, placeholder: "Npr. sekundarne šume bukve u pojasu šuma bukve i jele na …" });
-      unos.onchange = () => { const v = unos.value.trim(); ctx.store.setObrazac("_", { [kljuc(gk)]: v === def ? "" : v }); osvjezi(); };
-      const sis = h("select", { ariaLabel: `Sistem gazdovanja za GK ${gk}` }, h("option", { value: "" }, "– sistem nije odabran –"), ...sviSistemi().map((x) => h("option", { value: x.naziv }, x.naziv)));
-      sis.value = opisi()[`t_g_gksis_${gk}`] ?? "";
-      sis.onchange = () => ctx.store.setObrazac("_", { [`t_g_gksis_${gk}`]: sis.value });
-      return h("div", { className: "siroko" }, h("label", { className: "siroko" }, `GK ${gk} (${broj(gk)} odsjeka)`, unos), h("label", {}, "Sistem gazdovanja ", sis));
-    }));
-    osvjezi();
+  // ---- podtab: gazdinske klase ----
+  const gkPodtab = (): HTMLElement => {
+    const redovi = h("div", { className: "gk-redovi" });
+    const traka = h("p", { className: "note" });
+    const imaOpis = (g: number): boolean => ((opisi()[kljuc(g)] ?? "") || (zadaniOpisi.v[kljuc(g)] ?? "")).trim() !== "";
+    const crtaj = (): void => {
+      traka.textContent = `Opis je unesen za ${gkovi.filter(imaOpis).length} od ${gkovi.length} gazdinskih klasa.`;
+      const prikaz = gkovi.filter((g) => String(g).includes(stanje.trazi.trim()) && !(stanje.samoBez && imaOpis(g)));
+      redovi.replaceChildren(...(prikaz.length ? prikaz.map((gk) => {
+        const spremljeno = opisi()[kljuc(gk)] ?? "", def = zadaniOpisi.v[kljuc(gk)] ?? "";
+        const unos = h("textarea", { rows: 3, maxLength: 1500, value: spremljeno || def, placeholder: "Npr. sekundarne šume bukve u pojasu šuma bukve i jele na …", ariaLabel: `Opis GK ${gk}` });
+        unos.onchange = () => { const v = unos.value.trim(); ctx.store.setObrazac("_", { [kljuc(gk)]: v === def ? "" : v }); crtaj(); };
+        const sis = h("select", { ariaLabel: `Sistem gazdovanja za GK ${gk}` }, h("option", { value: "" }, "– nije odabran –"), ...sviSistemi().map((x) => h("option", { value: x.naziv }, x.naziv)));
+        sis.value = opisi()[kljucSistema(gk)] ?? "";
+        sis.onchange = () => ctx.store.setObrazac("_", { [kljucSistema(gk)]: sis.value });
+        return h("div", { className: "gk-red" },
+          h("div", { className: "gk-oznaka" }, h("b", {}, `GK ${gk}`), h("small", {}, `${broj(gk)} odsjeka`), h("label", {}, "Sistem", sis)),
+          unos);
+      }) : [h("p", { className: "note" }, "Nema klasa za ovaj filter.")]));
+    };
+    const trazi = h("input", { type: "search", placeholder: "Traži GK (npr. 41)", value: stanje.trazi, ariaLabel: "Traži gazdinsku klasu" });
+    trazi.oninput = () => { stanje.trazi = trazi.value; crtaj(); };
+    const samoBez = h("input", { type: "checkbox", checked: stanje.samoBez });
+    samoBez.onchange = () => { stanje.samoBez = samoBez.checked; crtaj(); };
+    crtaj();
+    // Opisi koji već postoje u uzorku tekstualnog dijela nude se kao početna vrijednost.
+    ucitaj().then((s) => {
+      if (!sviSistemi().length) { spremiSisteme([sistemUzorak(s)]); ctx.store.setObrazac("_", { [kljucSistema(1116)]: sistemUzorak(s).naziv }); return; }
+      zadaniOpisi.v = Object.fromEntries(Object.entries(zadano(s, "5/2", "", gkovi)).filter(([k, v]) => k.startsWith("t_g_gk_") && !v.startsWith("[")));
+      crtaj();
+    }).catch(() => { /* bez uzorka se opisi samo upisuju ručno */ });
+    return h("section", { className: "block" },
+      h("p", { className: "note" }, "Opis upiši jednom za svaku gazdinsku klasu (dio rečenice poslije „tj.“) i odaberi sistem gazdovanja. Tekstualni dio ih ispisuje sam, prema klasi odsjeka."),
+      traka, h("div", { className: "alati" }, trazi, h("label", { className: "inline" }, samoBez, " samo klase bez opisa")), redovi);
   };
-  crtaj({});
-  const sistemiEl = h("div", { className: "stack" });
-  const crtajSisteme = (): void => {
+
+  // ---- podtab: sistemi gazdovanja (lista lijevo, uređivač desno) ----
+  const sistemiPodtab = (): HTMLElement => {
     const lista = sviSistemi();
-    sistemiEl.replaceChildren(...lista.map((sis, i) => {
+    stanje.sistem = Math.max(0, Math.min(stanje.sistem, lista.length - 1));
+    const dodaj = h("button", { type: "button", className: "primary" }, "+ Novi sistem");
+    dodaj.onclick = () => { stanje.sistem = lista.length; spremiSisteme([...lista, { naziv: `Sistem ${lista.length + 1}`, teh: "", pri: "" }]); };
+    const stavke = lista.map((x, i) => {
+      const b = h("button", { type: "button", role: "option", className: "ms-stavka" }, x.naziv || "(bez naziva)", h("small", {}, x.teh.trim() || x.pri.trim() ? "opis unesen" : "prazno"));
+      b.setAttribute("aria-selected", String(i === stanje.sistem));
+      b.onclick = () => { stanje.sistem = i; ctx.rerender(); };
+      return b;
+    });
+    const sis = lista[stanje.sistem];
+    let uredjivac: HTMLElement = h("p", { className: "note" }, "Nema sistema. Dodaj prvi dugmetom „Novi sistem“.");
+    if (sis) {
+      const i = stanje.sistem;
       const sa = (p: Partial<Sistem>): void => spremiSisteme(lista.map((x, j) => (j === i ? { ...x, ...p } : x)));
       const naziv = h("input", { type: "text", maxLength: 60, value: sis.naziv });
-      naziv.onchange = () => { if (naziv.value.trim()) sa({ naziv: naziv.value.trim() }); };
-      const teh = h("textarea", { rows: 4, maxLength: 3000, value: sis.teh }), pri = h("textarea", { rows: 8, maxLength: 3900, value: sis.pri });
+      naziv.onchange = () => { if (naziv.value.trim()) sa({ naziv: naziv.value.trim() }); else naziv.value = sis.naziv; };
+      const teh = h("textarea", { rows: 9, maxLength: 3000, value: sis.teh }), pri = h("textarea", { rows: 20, maxLength: 3900, value: sis.pri });
       teh.onchange = () => sa({ teh: teh.value.trim() });
       pri.onchange = () => sa({ pri: pri.value.trim() });
+      const paragrafa = sis.pri.split(/\n\s*\n/).filter((d) => d.trim() !== "").length;
+      const klase = gkovi.filter((g) => opisi()[kljucSistema(g)] === sis.naziv);
       const ukloni = h("button", { type: "button", className: "ghost" }, "Ukloni sistem");
-      ukloni.onclick = () => spremiSisteme(lista.filter((_, j) => j !== i));
-      return h("div", { className: "block stack" }, h("label", {}, "Naziv sistema ", naziv),
-        h("label", { className: "siroko" }, "Sistem i tehnika gazdovanja (opis)", teh),
-        h("label", { className: "siroko" }, "Princip provedene doznake (paragrafi odvojeni praznim redom)", pri), ukloni);
-    }));
+      ukloni.onclick = () => { if (confirm(`Ukloniti sistem „${sis.naziv}“?`)) { stanje.sistem = Math.max(0, i - 1); spremiSisteme(lista.filter((_, j) => j !== i)); } };
+      uredjivac = h("div", { className: "stack" },
+        h("div", { className: "blockhead" }, h("h3", {}, "Uređivanje sistema"), ukloni),
+        h("label", {}, "Naziv sistema ", naziv),
+        h("label", { className: "siroko" }, h("span", {}, "Sistem i tehnika gazdovanja ", h("small", {}, `${sis.teh.length}/3000 znakova`)), teh),
+        h("label", { className: "siroko" }, h("span", {}, "Princip provedene doznake ", h("small", {}, `${paragrafa} paragrafa (razdvoji ih praznim redom; uzorak ima 6, višak se spaja u zadnji)`)), pri),
+        h("p", { className: "note" }, klase.length ? `Koristi se za gazdinske klase: ${klase.join(", ")}.` : "Nijedna gazdinska klasa još ne koristi ovaj sistem (veže se u podtabu Gazdinske klase)."));
+    }
+    return h("section", { className: "block" },
+      h("p", { className: "note" }, "Tekstovi sistema se ispisuju u Tekstualnom dijelu: „Sistem gospodarenja“, „Sistem i tehnika gazdovanja“ i „Princip provedene doznake“."),
+      h("div", { className: "ms" }, h("div", { className: "ms-lista", role: "listbox" }, ...stavke, dodaj), uredjivac));
   };
-  crtajSisteme();
-  const dodaj = h("button", { type: "button", className: "primary" }, "Dodaj sistem");
-  dodaj.onclick = () => spremiSisteme([...sviSistemi(), { naziv: `Sistem ${sviSistemi().length + 1}`, teh: "", pri: "" }]);
-  // Opisi koji već postoje u uzorku tekstualnog dijela nude se kao početna vrijednost.
-  ucitaj().then((s) => { if (!sviSistemi().length) { spremiSisteme([sistemUzorak(s)]); ctx.store.setObrazac("_", { t_g_gksis_1116: sistemUzorak(s).naziv }); } return s; })
-    .then((s) => crtaj(Object.fromEntries(Object.entries(zadano(s, "5/2", "", gkovi)).filter(([k, v]) => k.startsWith("t_g_gk_") && !v.startsWith("[")))))
-    .catch(() => { /* bez uzorka se opisi samo upisuju ručno */ });
 
-  return h("div", { className: "stack" },
-    h("p", { className: "note" }, "Postavke se pamte u ovom pregledniku i ulaze u sve odjele (uključene su u sigurnosnu kopiju)."),
-    h("section", { className: "block" }, h("h3", {}, "Gazdinske klase"),
-      h("p", { className: "note" }, "Upiši opis jednom za svaku gazdinsku klasu (dio rečenice poslije „tj.“). U Tekstualnom dijelu se opis ispisuje sam, prema klasi odsjeka."),
-      traka, h("div", { className: "forma" }, lista)),
-    h("section", { className: "block" }, h("h3", {}, "Sistemi gazdovanja"),
-      h("p", { className: "note" }, "Opis sistema i princip doznake upiši jednom. Sistem se veže za gazdinsku klasu (gore) i sam ulazi u Tekstualni dio: „Sistem gospodarenja“, „Sistem i tehnika gazdovanja“ i „Princip provedene doznake“."),
-      sistemiEl, dodaj));
+  const pod = h("nav", { className: "pod" }), sadrzaj = h("div", {});
+  const crtajPod = (): void => {
+    pod.replaceChildren(...POD.map(([id, naziv]) => {
+      const b = h("button", { type: "button", role: "tab" }, naziv);
+      b.setAttribute("aria-selected", String(id === stanje.pod));
+      b.onclick = () => { stanje.pod = id; crtajPod(); };
+      return b;
+    }));
+    sadrzaj.replaceChildren(stanje.pod === "gk" ? gkPodtab() : sistemiPodtab());
+  };
+  crtajPod();
+  return h("div", { className: "stack" }, h("p", { className: "note" }, "Postavke se pamte u ovom pregledniku, vrijede za sve odjele i uključene su u sigurnosnu kopiju."), pod, sadrzaj);
 }
