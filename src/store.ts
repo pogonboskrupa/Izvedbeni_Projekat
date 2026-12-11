@@ -9,6 +9,7 @@ export interface Store {
   setCjenovnik(c: Cjenovnik): void;
   pocetniCjenovnik(): Cjenovnik;
   obrazac(kljuc: string): Obrazac;
+  postavke(): Obrazac; // zajedničke postavke (t_g_*) za objavu u data/postavke.json
   setObrazac(kljuc: string, patch: Obrazac): void;
   backup(): string;
   restore(projekti: Record<string, OdsjekState>, cjenovnik: Cjenovnik | null, obrasci?: Obrasci): void;
@@ -30,7 +31,7 @@ function read(base: Cjenovnik): Snapshot {
   }
 }
 
-export function createStore(base: Cjenovnik, onStatus: (msg: string) => void): Store {
+export function createStore(base: Cjenovnik, onStatus: (msg: string) => void, objavljeno: Obrazac = {}): Store {
   let snap = read(base);
   const save = (): void => {
     try {
@@ -44,9 +45,13 @@ export function createStore(base: Cjenovnik, onStatus: (msg: string) => void): S
     snap = { ...snap, projekti: { ...snap.projekti, [id]: { ...s, updatedAt: Date.now() } } };
     save();
   };
-  const obrazac = (kljuc: string): Obrazac => snap.obrasci[kljuc] ?? {};
+  const lokalno = (kljuc: string): Obrazac => snap.obrasci[kljuc] ?? {};
+  // Objavljene postavke (postavke.json uz aplikaciju) vrijede za sve; ono što je upisano u ovom pregledniku ima prednost.
+  const obrazac = (kljuc: string): Obrazac => (kljuc === "_"
+    ? { ...objavljeno, ...Object.fromEntries(Object.entries(lokalno("_")).filter(([, v]) => v !== "")) }
+    : lokalno(kljuc));
   const setObrazac = (kljuc: string, patch: Obrazac): void => {
-    snap = { ...snap, obrasci: { ...snap.obrasci, [kljuc]: { ...obrazac(kljuc), ...patch } } };
+    snap = { ...snap, obrasci: { ...snap.obrasci, [kljuc]: { ...lokalno(kljuc), ...patch } } };
     save();
   };
   const setCjenovnik = (c: Cjenovnik): void => { snap = { ...snap, cjenovnik: c }; save(); };
@@ -55,6 +60,7 @@ export function createStore(base: Cjenovnik, onStatus: (msg: string) => void): S
   return {
     get: (id) => snap.projekti[id] ?? defaultState(),
     set, setCjenovnik, cjenovnik, obrazac, setObrazac,
+    postavke: () => Object.fromEntries(Object.entries(obrazac("_")).filter(([k, v]) => k.startsWith("t_g_") && v !== "")),
     pocetniCjenovnik: () => base,
     backup: () => JSON.stringify({ version: 1, projekti: snap.projekti, cjenovnik: cjenovnik(), obrasci: snap.obrasci }, null, 1),
     restore: (projekti, cj, obrasci = {}) => {

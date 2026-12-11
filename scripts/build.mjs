@@ -17,3 +17,6 @@ if (existsSync("data/elaborat.json")) copyFileSync("data/elaborat.json", "dist/e
 
 // Uzorak tekstualnog dijela (Word) koji tab "Tekstualni dio" popunjava.
 if (existsSync("data/tekstualni_dio.docx")) copyFileSync("data/tekstualni_dio.docx", "dist/tekstualni_dio.docx");
+
+// Zajedničke postavke (izvoz iz taba Postavke) koje vide svi koji otvore link.
+if (existsSync("data/postavke.json")) copyFileSync("data/postavke.json", "dist/postavke.json");

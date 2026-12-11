@@ -1,9 +1,9 @@
 import { preuzmi } from "./download";
 import { citajElaborat, spremiElaborat } from "./elaboratDb";
 import { createStore, type Store } from "./store";
-import { defaultState, odsjekId, type Elaborat, type Odsjek } from "./types";
+import { defaultState, odsjekId, type Elaborat, type Obrazac, type Odsjek } from "./types";
 import { parseBroj } from "./parse";
-import { parseBackup, parseElaborat } from "./validate";
+import { parseBackup, parseElaborat, parseObrasci } from "./validate";
 import { cijeneView } from "./ui/cijeneView";
 import type { Ctx } from "./ui/context";
 import { fmt, h } from "./ui/dom";
@@ -137,7 +137,7 @@ function app(data: Elaborat, store: Store): void {
 
 const pokreni = (text: string): void => {
   const data = parseElaborat(text);
-  app(data, createStore(data.cjenovnik, (m) => { $("status").textContent = m; }));
+  app(data, createStore(data.cjenovnik, (m) => { $("status").textContent = m; }, zajednickePostavke));
 };
 const poruka = (e: unknown): string => (e instanceof Error ? e.message : "nepoznata greška");
 
@@ -160,6 +160,15 @@ function uvod(): void {
   };
 }
 
+// Zajedničke postavke (data/postavke.json) objavljene uz aplikaciju; svi ih vide kad otvore link.
+let zajednickePostavke: Obrazac = {};
+async function objavljenePostavke(): Promise<void> {
+  try {
+    const r = await fetch("postavke.json", { cache: "no-cache" });
+    if (r.ok && (r.headers.get("content-type") ?? "").includes("json")) zajednickePostavke = parseObrasci({ _: await r.json() })["_"] ?? {};
+  } catch { /* bez objavljenih postavki aplikacija radi s lokalnim */ }
+}
+
 // Elaborat objavljen uz aplikaciju; ako ga nema ili je neispravan, ide se na ručno učitani.
 async function objavljeniElaborat(): Promise<string | null> {
   try {
@@ -175,6 +184,7 @@ async function objavljeniElaborat(): Promise<string | null> {
 
 async function start(): Promise<void> {
   uvod();
+  await objavljenePostavke();
   const objavljen = await objavljeniElaborat();
   if (objavljen) return pokreni(objavljen);
   try {

@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.7
+- Postavke: dugme „Preuzmi postavke.json“. Fajl ubačen u repo kao data/postavke.json učitava se svima automatski (izmjene u pojedinom pregledniku imaju prednost).
+
 ## 1.6
 - Hrast (kitnjak, lužnjak) je posebna grupa u Omjeru sortimenata: vrsta se dodaje u Taksacionim podacima (doznaka), a kartica, štampa omjera (tabela i prihod) i zapisnik ga prikazuju posebno samo kad ga ima. Cijene hrasta se upisuju u Cjenovniku.
 

@@ -152,3 +152,15 @@ test("dokumenti s hrastom: omjer i zapisnik se grade", async () => {
   assert.equal(omjerDokument("1", "X", z, cjenovnik, {}).strane.length, 4);
   assert.equal(zapisnikDokument("1", "X", t.redovi, z, {}).strane.length, 3);
 });
+
+test("objavljene postavke vrijede svima, lokalni unos ima prednost", async () => {
+  const { createStore } = await import("../src/store");
+  const mem = new Map<string, string>();
+  Object.assign(globalThis, { localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) } });
+  const st = createStore(cjenovnik, () => {}, { t_g_gk_1116: "objavljeno", t_g_projektant: "A" });
+  assert.equal(st.obrazac("_")["t_g_gk_1116"], "objavljeno");
+  st.setObrazac("_", { t_g_projektant: "B", t_g_gk_1116: "" });
+  assert.equal(st.obrazac("_")["t_g_projektant"], "B");
+  assert.equal(st.obrazac("_")["t_g_gk_1116"], "objavljeno");
+  assert.deepEqual(Object.keys(st.postavke()).sort(), ["t_g_gk_1116", "t_g_projektant"]);
+});

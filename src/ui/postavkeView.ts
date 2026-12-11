@@ -1,5 +1,6 @@
 import { sistemi, sistemUzorak, zadano, type Sistem } from "../print/tekstDok";
 import type { Ctx } from "./context";
+import { preuzmi } from "../download";
 import { h } from "./dom";
 import { ucitaj } from "./tekstView";
 
@@ -109,5 +110,10 @@ export function postavkeView(ctx: Ctx): HTMLElement {
     sadrzaj.replaceChildren(stanje.pod === "gk" ? gkPodtab() : sistemiPodtab());
   };
   crtajPod();
-  return h("div", { className: "stack" }, h("p", { className: "note" }, "Postavke se pamte u ovom pregledniku, vrijede za sve odjele i uključene su u sigurnosnu kopiju."), pod, sadrzaj);
+  const objavi = h("button", { type: "button", className: "primary" }, "Preuzmi postavke.json");
+  objavi.onclick = () => preuzmi("postavke.json", new Blob([JSON.stringify(ctx.store.postavke(), null, 1)], { type: "application/json" }));
+  return h("div", { className: "stack" },
+    h("div", { className: "blockhead" }, h("p", { className: "note" }, "Postavke se pamte u ovom pregledniku, vrijede za sve odjele i uključene su u sigurnosnu kopiju."), objavi),
+    h("p", { className: "note" }, "Kad završiš unos: preuzmi postavke.json i ubaci ga u repo kao data/postavke.json. Nakon objave ga svi učitavaju automatski; izmjene u pojedinom pregledniku imaju prednost."),
+    pod, sadrzaj);
 }
