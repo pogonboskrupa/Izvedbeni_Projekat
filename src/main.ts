@@ -11,7 +11,7 @@ import { omjerView } from "./ui/omjerView";
 import { recapView } from "./ui/recapView";
 import { taksacijaView } from "./ui/taksacijaView";
 
-const TABS = [["Taksacija", taksacijaView], ["Omjer sortimenata", omjerView], ["Odjel", recapView], ["Cjenovnik", cijeneView]] as const;
+const TABS = [["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Odjel", recapView], ["Cjenovnik", cijeneView]] as const;
 const SEL = "izvedbeni.izbor";
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 

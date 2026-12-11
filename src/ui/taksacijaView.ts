@@ -1,6 +1,6 @@
 import { intenzitet, kolona, poGrupi, type Red, type Taksacija } from "../calc/taksacija";
-import { SVE_VRSTE, jeCetinar, nule, zbir, zbirRedova } from "../calc/vals";
-import { KLASE, type PoVrstama, type Vals } from "../types";
+import { SVE_VRSTE, jeCetinar, nule, sortirajVrste, zbir, zbirRedova } from "../calc/vals";
+import { KLASE, type Izvor, type OdsjekState, type PoVrstama, type Vals } from "../types";
 import { izmijeni, stanje, taksacijaZa, upozorenja, type Ctx } from "./context";
 import { fmt, h, pct } from "./dom";
 import { grid } from "./grid";
@@ -64,7 +64,8 @@ export function taksacijaView(ctx: Ctx): HTMLElement {
   const pocetak = calc();
   const vrste = pocetak.redovi.map((r) => r.vrsta);
   const imaPrvu = pocetak.redovi.some((r) => [r.a, r.b, r.c, r.nA, r.nDoz].some((v) => (v[0] ?? 0) !== 0));
-  const cols = KLASE.map((_, i) => i).filter((i) => i > 0 || imaPrvu);
+  const rucno = stanje(ctx).izvor === "rucno";
+  const cols = KLASE.map((_, i) => i).filter((i) => i > 0 || imaPrvu || rucno);
 
   const gore = h("div", { className: "stack" }), sredina = h("div", { className: "stack" }), dolje = h("div", { className: "stack" });
   const refresh = (): void => {
@@ -94,6 +95,59 @@ export function taksacijaView(ctx: Ctx): HTMLElement {
       },
     }));
 
+  const izvorBira = (): HTMLElement => {
+    const opcija = (v: Izvor, naslov: string, opis: string): HTMLElement => {
+      const radio = h("input", { type: "radio", name: "izvor", value: v, checked: stanje(ctx).izvor === v });
+      radio.onchange = () => { izmijeni(ctx, (s) => ({ ...s, izvor: v })); ctx.rerender(); };
+      return h("label", { className: "check" }, radio, h("span", {}, h("strong", {}, naslov), " ", h("small", {}, opis)));
+    };
+    return h("section", { className: "block izvor" }, h("h3", {}, "Izvor taksacionih podataka"),
+      opcija("elaborat", "Iz elaborata", `odjel ${o.odjel}, odsjek ${o.odsjek} (izbor gore)`),
+      opcija("rucno", "Ručni unos po ha", "tabele po ha, preračun na površinu odsjeka"));
+  };
+
+  const unosHa = (naslov: string, polje: "v" | "n", id: string): HTMLElement => {
+    const redoviHa = sortirajVrste([...Object.keys(stanje(ctx).rucno.v), ...Object.keys(stanje(ctx).rucno.n)]);
+    return h("section", { className: "block entry" },
+      h("div", { className: "blockhead" }, h("h3", {}, naslov), h("small", {}, `Po ha; množi se površinom ${fmt(pocetak.povrsina, 2)} ha`)),
+      redoviHa.length ? grid({
+        id, kutak: "Vrsta drveća", redovi: redoviHa, kolone: KLASE.slice(), onError: ctx.toast,
+        get: (r, c) => stanje(ctx).rucno[polje][redoviHa[r]!]?.[c] ?? 0,
+        set: (changes) => {
+          izmijeni(ctx, (s) => ({
+            ...s,
+            rucno: {
+              ...s.rucno,
+              [polje]: changes.reduce<PoVrstama>((m, ch) => {
+                const v = redoviHa[ch.r]!;
+                return { ...m, [v]: (m[v] ?? nule()).map((x, j) => (j === ch.c ? ch.v : x)) };
+              }, s.rucno[polje]),
+            },
+          }));
+          refresh();
+        },
+      }) : h("p", { className: "note" }, "Dodaj vrste drveća ispod, pa upiši vrijednosti po ha."));
+  };
+
+  const dodajHa = h("select", { id: "dodaj-vrstu-ha" }, h("option", { value: "" }, "Dodaj vrstu…"),
+    ...SVE_VRSTE.filter((v) => !(v in stanje(ctx).rucno.v) && !(v in stanje(ctx).rucno.n))
+      .map((v) => h("option", { value: v }, `${v}${jeCetinar(v) ? " (četinar)" : ""}`)));
+  dodajHa.onchange = () => {
+    if (!dodajHa.value) return;
+    const vrsta = dodajHa.value;
+    izmijeni(ctx, (s) => ({ ...s, rucno: { v: { ...s.rucno.v, [vrsta]: nule() }, n: { ...s.rucno.n, [vrsta]: nule() } } }));
+    ctx.rerender();
+  };
+  const izElaborata = h("button", { type: "button", className: "ghost" }, "Preuzmi vrijednosti iz elaborata");
+  izElaborata.onclick = () => {
+    izmijeni(ctx, (s: OdsjekState) => ({ ...s, rucno: { v: { ...o.v }, n: { ...o.n } } }));
+    ctx.rerender();
+  };
+  const rucniUnos = (): HTMLElement => h("div", { className: "stack" },
+    unosHa("Zaliha po ha (m³/ha) u doba uređivanja", "v", "ha-v"),
+    unosHa("Broj stabala po ha u doba uređivanja", "n", "ha-n"),
+    h("div", { className: "picker" }, dodajHa, izElaborata));
+
   const dodaj = h("select", { id: "dodaj-vrstu" }, h("option", { value: "" }, "Dodaj vrstu…"),
     ...SVE_VRSTE.filter((v) => !vrste.includes(v)).map((v) => h("option", { value: v }, `${v}${jeCetinar(v) ? " (četinar)" : ""}`)));
   dodaj.onchange = () => {
@@ -103,7 +157,7 @@ export function taksacijaView(ctx: Ctx): HTMLElement {
   };
 
   refresh();
-  return h("div", { className: "stack" }, stampa(ctx), gore,
+  return h("div", { className: "stack" }, stampa(ctx), izvorBira(), ...(rucno ? [rucniUnos()] : []), gore,
     unos("c) Doznačena drvna masa (m³)", "doznaka", "doz"), dodaj, sredina,
     unos("Doznačena stabla (kom)", "stabla", "stb"), dolje);
 }

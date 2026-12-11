@@ -28,12 +28,16 @@ export interface OdsjekState {
   readonly omjer: Readonly<Record<Grupa, Readonly<Record<string, number>>>>; // m³ po sortimentu
   readonly updatedAt: number;
   readonly sistem: string | null; // sistem gospodarenja na obrascu; null = podrazumijevani
+  readonly izvor: Izvor; // odakle dolaze taksacioni podaci po ha
+  readonly rucno: { readonly v: PoVrstama; readonly n: PoVrstama }; // ručni unos po ha (m³/ha, kom/ha)
 }
+export type Izvor = "elaborat" | "rucno";
 export interface Cijena { readonly prodaja: number | null; readonly panj: number | null }
 export type Cjenovnik = Readonly<Record<string, Cijena>>; // ključ "grupa.sortiment"
 
 export const defaultState = (): OdsjekState => ({
   povrsina: null, godine: 9, prirastZaSve: true, doznaka: {}, stabla: {},
   omjer: { cet: {}, buk: {}, plem: {} }, updatedAt: 0, sistem: null,
+  izvor: "elaborat", rucno: { v: {}, n: {} },
 });
 export const odsjekId = (o: Odsjek): string => `${o.gjBr}_${o.odjel.replace(/\//g, "~")}_${o.odsjek}_${o.povrsina}`;

@@ -36,16 +36,18 @@ export function izracunaj(
   o: Odsjek, s: OdsjekState, prirast: PoVrstama | undefined, normala: Normala | undefined,
 ): Taksacija {
   const P = s.povrsina ?? o.povrsina;
-  const imaZalihu = (v: string): boolean => zbir(uzmi(o.v, v)) > 0;
+  // Ručni unos je po ha, pa se množi površinom isto kao podaci iz elaborata.
+  const src = s.izvor === "rucno" ? s.rucno : o;
+  const imaZalihu = (v: string): boolean => zbir(uzmi(src.v, v)) > 0;
   const saPrirastom = Object.keys(prirast ?? {}).filter((v) => zbir(uzmi(prirast ?? {}, v)) > 0 && (s.prirastZaSve || imaZalihu(v)));
-  const vrste = sortirajVrste([...Object.keys(o.v), ...Object.keys(o.n), ...saPrirastom, ...Object.keys(s.doznaka), ...Object.keys(s.stabla)]);
+  const vrste = sortirajVrste([...Object.keys(src.v), ...Object.keys(src.n), ...saPrirastom, ...Object.keys(s.doznaka), ...Object.keys(s.stabla)]);
 
   const redovi = vrste.map((vrsta): Red => {
-    const a = puta(uzmi(o.v, vrsta), P);
+    const a = puta(uzmi(src.v, vrsta), P);
     const rast = saPrirastom.includes(vrsta) ? puta(uzmi(prirast ?? {}, vrsta), s.godine * P) : puta(a, 0);
     const b = plus(a, rast);
     const c = uzmi(s.doznaka, vrsta);
-    const nA = puta(uzmi(o.n, vrsta), P);
+    const nA = puta(uzmi(src.n, vrsta), P);
     const nDoz = uzmi(s.stabla, vrsta);
     return { vrsta, a, b, c, d: minus(b, c), nA, nDoz, nOst: minus(nA, nDoz) };
   });

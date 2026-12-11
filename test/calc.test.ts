@@ -73,3 +73,11 @@ test("fajl s elaboratom se provjerava", () => {
   assert.throws(() => parseElaborat("{}"));
   assert.throws(() => parseElaborat(JSON.stringify({ ...elaborat, odsjeci: [{ ...odsjek, v: { BUKVA: [1] } }] })));
 });
+
+test("ručni unos po ha se množi površinom odsjeka", () => {
+  const s = { ...defaultState(), izvor: "rucno" as const, povrsina: 4, rucno: { v: { BUKVA: [0, 0, 30, 0, 0, 0, 0] }, n: { BUKVA: [0, 0, 50, 0, 0, 0, 0] } } };
+  const t = izracunaj(odsjek, s, undefined, undefined);
+  assert.deepEqual(t.redovi.map((r) => r.vrsta), ["BUKVA"]);
+  blizu(t.redovi[0]!.a[2]!, 120);
+  blizu(t.redovi[0]!.nA[2]!, 200);
+});
