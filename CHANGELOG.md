@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.4
+- Novi tab Postavke, sekcija Gazdinske klase: opis se upiše jednom po klasi i sam ulazi u Tekstualni dio.
+
 ## 1.3.3
 - Nakon objave se uvijek učitava nova verzija (skripta i stil imaju oznaku gradnje).
 

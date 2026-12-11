@@ -8,7 +8,7 @@ import { fmt, h } from "./dom";
 import { stavkeOdjela, type Stavka } from "./odjel";
 
 let sablon: Promise<Sablon> | null = null;
-const ucitaj = (): Promise<Sablon> => (sablon ??= fetch("tekstualni_dio.docx", { cache: "no-cache" })
+export const ucitaj = (): Promise<Sablon> => (sablon ??= fetch("tekstualni_dio.docx", { cache: "no-cache" })
   .then((r) => { if (!r.ok) throw new Error(`Uzorak tekstualnog dijela nije dostupan (${r.status}).`); return r.arrayBuffer(); })
   .then((b) => ucitajSablon(new Uint8Array(b)))
   .catch((e: unknown) => { sablon = null; throw e; }));
