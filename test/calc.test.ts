@@ -23,10 +23,13 @@ test("prirast se može isključiti za vrste bez zalihe", () => {
   assert.equal(t.redovi.some((r) => r.vrsta === "JELA"), false);
 });
 
-test("doznaka veća od zalihe ostaje negativna i prijavljuje se", () => {
+test("doznaka veća od zalihe: poslije sječe je 0, doznaka ostaje, prijavljuje se", () => {
   const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 0, 0, 0, 0, 48] }, stabla: { BUKVA: [0, 2000, 0, 0, 0, 0, 0] } };
   const t = izracunaj(odsjek, s, prirast, undefined);
-  blizu(t.redovi.find((r) => r.vrsta === "BUKVA")!.d[6]!, -48);
+  const bukva = t.redovi.find((r) => r.vrsta === "BUKVA")!;
+  assert.equal(bukva.d[6], 0);
+  assert.equal(bukva.nOst[1], 0);
+  blizu(bukva.c[6]!, 48);
   assert.equal(t.upozorenja.length, 2);
 });
 

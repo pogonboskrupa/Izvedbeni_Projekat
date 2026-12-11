@@ -15,6 +15,7 @@ export interface Taksacija {
 }
 
 const EPS = 0.005;
+const nenegativno = (v: readonly number[]): number[] => v.map((x) => Math.max(0, x));
 const fmt = (x: number): string => x.toLocaleString("de-DE", { maximumFractionDigits: 2 });
 
 export const kolona = (redovi: readonly Red[], key: Exclude<keyof Red, "vrsta">): number[] => zbirRedova(redovi.map((r) => r[key]));
@@ -49,14 +50,15 @@ export function izracunaj(
     const c = uzmi(s.doznaka, vrsta);
     const nA = puta(uzmi(src.n, vrsta), P);
     const nDoz = uzmi(s.stabla, vrsta);
-    return { vrsta, a, b, c, d: minus(b, c), nA, nDoz, nOst: minus(nA, nDoz) };
+    // Poslije sječe ne može biti manje od 0: višak doznake ostaje upisan, ali se prikazuje 0 (uz upozorenje niže).
+    return { vrsta, a, b, c, d: nenegativno(minus(b, c)), nA, nDoz, nOst: nenegativno(minus(nA, nDoz)) };
   });
 
   const upozorenja: string[] = [];
   if (!prirast) upozorenja.push(`Nema podatka o prirastu za GJ ${o.gjBr}, GK ${o.gk}: stanje pred sječu je bez prirasta.`);
   for (const r of redovi) {
     KLASE.forEach((klasa, i) => {
-      const d = r.d[i] ?? 0, n = r.nOst[i] ?? 0;
+      const d = (r.b[i] ?? 0) - (r.c[i] ?? 0), n = (r.nA[i] ?? 0) - (r.nDoz[i] ?? 0);
       if (d < -EPS) upozorenja.push(`${r.vrsta}, klasa ${klasa}: doznaka je veća od stanja pred sječu za ${fmt(-d)} m³.`);
       if (n < -0.5) upozorenja.push(`${r.vrsta}, klasa ${klasa}: doznačeno ${fmt(-n)} stabala više nego što ih ima.`);
     });
