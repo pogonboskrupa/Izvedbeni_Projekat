@@ -10,8 +10,8 @@ export interface OdjelZbir {
 
 // Zbir sortimenata i doznake svih odsjeka odjela: osnova za omjer, zapisnik i prihod na nivou odjela.
 export function zbrojiOdjel(stavke: readonly { readonly s: OdsjekState; readonly t: Taksacija }[], cjenovnik: Cjenovnik): OdjelZbir {
-  const doznaka: Record<Grupa, number> = { cet: 0, buk: 0, plem: 0 };
-  const unos = { cet: {}, buk: {}, plem: {} } as Record<Grupa, Record<string, number>>;
+  const doznaka: Record<Grupa, number> = { cet: 0, buk: 0, plem: 0, hrast: 0 };
+  const unos = { cet: {}, buk: {}, plem: {}, hrast: {} } as Record<Grupa, Record<string, number>>;
   for (const { s, t } of stavke) {
     const d = doznakaPoGrupi(t.redovi);
     for (const g of GRUPE) {

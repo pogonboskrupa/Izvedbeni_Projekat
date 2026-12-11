@@ -4,7 +4,7 @@ export type Kategorija = "Oblovina" | "Ostalo tehničko" | "Prostorno";
 export interface Sortiment { readonly id: string; readonly naziv: string; readonly kat: Kategorija }
 const s = (id: string, naziv: string, kat: Kategorija): Sortiment => ({ id, naziv, kat });
 
-export const NAZIV_GRUPE: Record<Grupa, string> = { cet: "Četinari", buk: "Bukva i ostali lišćari", plem: "Plemeniti lišćari" };
+export const NAZIV_GRUPE: Record<Grupa, string> = { cet: "Četinari", buk: "Bukva i ostali lišćari", plem: "Plemeniti lišćari", hrast: "Hrast" };
 
 // Cijene nisu u kodu (repo je javan): dolaze iz fajla s elaboratom i mijenjaju se u kartici Cjenovnik.
 export const SORTIMENTI: Record<Grupa, readonly Sortiment[]> = {
@@ -16,6 +16,12 @@ export const SORTIMENTI: Record<Grupa, readonly Sortiment[]> = {
     s("dugo", "Celuloza u dugom", "Prostorno"), s("cij", "Cijepana celuloza", "Prostorno"),
   ],
   buk: [
+    s("fl", "Trupci F i L", "Oblovina"), s("pt1", "PT 1", "Oblovina"), s("pt2", "PT 2", "Oblovina"),
+    s("pt3", "PT 3", "Oblovina"), s("obl", "Ostala oblovina", "Oblovina"),
+    s("gule", "Gule", "Ostalo tehničko"), s("std", "Sitno tehničko", "Ostalo tehničko"),
+    s("dugo", "Lišćari u dugom", "Prostorno"), s("cij", "Cijepano drvo", "Prostorno"),
+  ],
+  hrast: [
     s("fl", "Trupci F i L", "Oblovina"), s("pt1", "PT 1", "Oblovina"), s("pt2", "PT 2", "Oblovina"),
     s("pt3", "PT 3", "Oblovina"), s("obl", "Ostala oblovina", "Oblovina"),
     s("gule", "Gule", "Ostalo tehničko"), s("std", "Sitno tehničko", "Ostalo tehničko"),

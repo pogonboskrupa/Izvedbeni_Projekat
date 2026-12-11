@@ -16,7 +16,7 @@ export interface Elaborat {
   readonly cjenovnik: Cjenovnik;
 }
 
-export const GRUPE = ["cet", "buk", "plem"] as const;
+export const GRUPE = ["cet", "buk", "plem", "hrast"] as const;
 export type Grupa = (typeof GRUPE)[number];
 
 export interface OdsjekState {
@@ -40,7 +40,7 @@ export type Cjenovnik = Readonly<Record<string, Cijena>>; // ključ "grupa.sorti
 
 export const defaultState = (): OdsjekState => ({
   povrsina: null, godine: 9, prirastZaSve: true, doznaka: {}, stabla: {},
-  omjer: { cet: {}, buk: {}, plem: {} }, updatedAt: 0, sistem: null,
+  omjer: { cet: {}, buk: {}, plem: {}, hrast: {} }, updatedAt: 0, sistem: null,
   izvor: "elaborat", rucno: { v: {}, n: {} },
 });
 export const odsjekId = (o: Odsjek): string => `${o.gjBr}_${o.odjel.replace(/\//g, "~")}_${o.odsjek}_${o.povrsina}`;

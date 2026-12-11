@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.6
+- Hrast (kitnjak, lužnjak) je posebna grupa u Omjeru sortimenata: vrsta se dodaje u Taksacionim podacima (doznaka), a kartica, štampa omjera (tabela i prihod) i zapisnik ga prikazuju posebno samo kad ga ima. Cijene hrasta se upisuju u Cjenovniku.
+
 ## 1.5.2
 - Omjer sortimenata: uklonjena napomena o doznaci i otpatku.
 

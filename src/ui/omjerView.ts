@@ -71,6 +71,8 @@ export function omjerView(ctx: Ctx): HTMLElement {
     o.grupe.forEach((g, i) => kartice[i]!.update(g));
   };
   const kartice = pocetak.grupe.map((g) => karticaGrupe(ctx, g, refresh));
+  // Hrast se prikazuje posebno samo kad ga ima u doznaci (unos u Taksacionim podacima).
+  pocetak.grupe.forEach((g, i) => { if (g.grupa === "hrast") kartice[i]!.el.hidden = g.doznaka <= 0 && g.iskoristenje <= 0; });
   kontrole.replaceChildren(upozorenja(pocetak.upozorenja));
   return h("div", { className: "stack" },
     kontrole, h("div", { className: "cards" }, ...kartice.map((k) => k.el)), omjerStampa(ctx));

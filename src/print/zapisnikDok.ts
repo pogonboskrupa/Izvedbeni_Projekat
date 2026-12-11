@@ -57,8 +57,8 @@ function sortimenti(g: Grupa, z: OdjelZbir): { redovi: Redak[]; doz: number; otp
 
 function tabelaSortimenata(z: OdjelZbir): Tab {
   const lijevo = sortimenti("cet", z);
-  const buk = sortimenti("buk", z), plem = sortimenti("plem", z);
-  const desno = { doz: buk.doz + plem.doz, redovi: buk.redovi.map((r, i) => ({ ...r, q: r.q + plem.redovi[i]!.q })) };
+  const lis = (["buk", "plem", "hrast"] as const).map((g) => sortimenti(g, z));
+  const desno = { doz: lis.reduce((a, x) => a + x.doz, 0), redovi: lis[0]!.redovi.map((r, i) => ({ ...r, q: lis.reduce((a, x) => a + x.redovi[i]!.q, 0) })) };
   const celije = (r: Redak, doz: number): Celija[] => [
     c(r.naziv, { b: r.ukupno }), c(r.q > 0 || r.ukupno ? pr(r.q, 2, false) : "", { por: "c", b: r.ukupno }), c(r.q > 0 || r.ukupno ? proc(r.q, doz) : "", { por: "c", b: r.ukupno })];
   return tab([2604, 1469, 879, 2642, 1466, 874], [

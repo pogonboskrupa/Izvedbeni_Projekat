@@ -39,12 +39,12 @@ test("dozvoljeni intenzitet i grupe doznake", () => {
   blizu(intenzitet(t.redovi.filter((r) => r.vrsta === "BUKVA"))!, (100 / 245) * 100);
   assert.match(t.upozorenja.join(), /prelazi dozvoljenih/);
   blizu(t.normale!.BUKVA![1]!, 10);
-  assert.deepEqual(doznakaPoGrupi(t.redovi), { cet: 0, buk: 100, plem: 0 });
+  assert.deepEqual(doznakaPoGrupi(t.redovi), { cet: 0, buk: 100, plem: 0, hrast: 0 });
 });
 
 test("omjer: otpadak, prihod, osnovica na panju i kontrole", () => {
-  const unos = { cet: { pt2: 2, pt3: 3 }, buk: { obl: 1 }, plem: { pt1: 20 } };
-  const o = izracunajOmjer(unos, { cet: 10, buk: 5, plem: 10 }, cjenovnik);
+  const unos = { cet: { pt2: 2, pt3: 3 }, buk: { obl: 1 }, plem: { pt1: 20 }, hrast: {} };
+  const o = izracunajOmjer(unos, { cet: 10, buk: 5, plem: 10, hrast: 0 }, cjenovnik);
   const [cet] = o.grupe;
   blizu(cet!.otpadak, 5);
   blizu(cet!.prihod, 440);
@@ -90,7 +90,7 @@ test("dokumenti za štampu se grade iz zbira odjela", async () => {
   const { omjerDokument } = await import("../src/print/omjerDok");
   const { zapisnikDokument } = await import("../src/print/zapisnikDok");
   const { prijavaDokument } = await import("../src/print/prijavaDok");
-  const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 100, 0, 0, 0, 0] }, omjer: { cet: {}, buk: { pt1: 40 }, plem: {} } };
+  const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 100, 0, 0, 0, 0] }, omjer: { cet: {}, buk: { pt1: 40 }, plem: {}, hrast: {} } };
   const t = izracunaj(odsjek, s, prirast, undefined);
   const z = zbrojiOdjel([{ s, t }], cjenovnik);
   assert.equal(omjerDokument("1", "PROBNA JEDINICA", z, cjenovnik, {}).strane.length, 4);
@@ -132,4 +132,23 @@ test("tekstualni dio: odjel s jednim odsjekom piše samo o odjelu", () => {
   const t = tekstPara(strFromU8(unzipSync(napraviTekst(s, { odjel: "27", gj: "X", odsjeci: [o], polja: {} }))["word/document.xml"]!));
   assert.ok(t.includes("Ukupna površina odjela je 12,5 ha.") && t.includes("U odjelu 27  ukupno je doznačeno") && t.includes("Odjel 27 G.J.“X“ površine 12,5ha pripada"));
   assert.ok(!t.includes("odsjek 00") && !t.includes("01-1116"));
+});
+
+test("hrast se računa kao posebna grupa u omjeru", () => {
+  const s = { ...defaultState(), doznaka: { "HRAST KITNJAK": [0, 0, 40, 0, 0, 0, 0], BUKVA: [0, 0, 10, 0, 0, 0, 0] } };
+  const t = izracunaj(odsjek, s, prirast, undefined);
+  assert.deepEqual(doznakaPoGrupi(t.redovi), { cet: 0, buk: 10, plem: 0, hrast: 40 });
+  const o = izracunajOmjer({ cet: {}, buk: {}, plem: {}, hrast: { pt1: 30 } }, { cet: 0, buk: 10, plem: 0, hrast: 40 }, cjenovnik);
+  assert.equal(o.grupe.find((g) => g.grupa === "hrast")!.otpadak, 10);
+});
+
+test("dokumenti s hrastom: omjer i zapisnik se grade", async () => {
+  const { zbrojiOdjel } = await import("../src/calc/odjel");
+  const { omjerDokument } = await import("../src/print/omjerDok");
+  const { zapisnikDokument } = await import("../src/print/zapisnikDok");
+  const s = { ...defaultState(), doznaka: { "HRAST KITNJAK": [0, 0, 40, 0, 0, 0, 0] }, omjer: { cet: {}, buk: {}, plem: {}, hrast: { pt1: 30 } } };
+  const t = izracunaj(odsjek, s, prirast, undefined);
+  const z = zbrojiOdjel([{ s, t }], cjenovnik);
+  assert.equal(omjerDokument("1", "X", z, cjenovnik, {}).strane.length, 4);
+  assert.equal(zapisnikDokument("1", "X", t.redovi, z, {}).strane.length, 3);
 });

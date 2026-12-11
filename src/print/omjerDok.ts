@@ -6,7 +6,7 @@ import { GRUPE, type Cjenovnik, type Grupa } from "../types";
 import { par, tab, tx, type Blok, type Celija, type Dokument, type Tab } from "./blocks";
 import { km, pr, type Polja } from "./polja";
 
-const NASLOV_GRUPE: Record<Grupa, string> = { cet: "ČETINARI", buk: "LIŠĆARI (BUKVA)", plem: "PLEMENITI LIŠĆARI" };
+const NASLOV_GRUPE: Record<Grupa, string> = { cet: "ČETINARI", buk: "LIŠĆARI (BUKVA)", plem: "PLEMENITI LIŠĆARI", hrast: "LIŠĆARI (HRAST)" };
 const KATEGORIJE: readonly Kategorija[] = ["Oblovina", "Ostalo tehničko", "Prostorno"];
 const ZBIR_KATEGORIJE: Record<Kategorija, string> = { Oblovina: "UKUPNO OBLOVINE =", "Ostalo tehničko": "UKUPNO =", Prostorno: "UKUPNO PROSTORNO =" };
 const SIRINE_OMJER = [550, 2700, 1300, 1000, 1800, 800, 1100] as const;
@@ -38,13 +38,18 @@ const PRIHOD: Record<Grupa, readonly (readonly [string, string])[]> = {
   cet: [["F", "fl"], ["PT 1", "pt1"], ["PT 2", "pt2"], ["PT 3", "pt3"], ["ŠIP", "sip"], ["TT", "tt"], ["RD", "rd"], ["Škart", "std"], ["Celuloza u dugom", "dugo"], ["Cijepana celuloza", "cij"]],
   buk: [["FL", "fl"], ["PT 1", "pt1"], ["PT 2", "pt2"], ["PT 3", "pt3"], ["Lišćari u dugom", "dugo"], ["Cijepano drvo", "cij"], ["Gule", "gule"]],
   plem: [["FL", "fl"], ["PT 1", "pt1"], ["PT 2", "pt2"], ["PT 3", "pt3"], ["Lišćari u dugom", "dugo"], ["Cijepano drvo", "cij"], ["Gule", "gule"]],
+  hrast: [["FL", "fl"], ["PT 1", "pt1"], ["PT 2", "pt2"], ["PT 3", "pt3"], ["Lišćari u dugom", "dugo"], ["Cijepano drvo", "cij"], ["Gule", "gule"]],
 };
+
+// Hrast se u omjeru prikazuje posebno samo ako ga ima u doznaci ili je za njega unesen sortiment.
+export const imaHrasta = (z: OdjelZbir): boolean => z.doznaka.hrast > 0 || Object.values(z.unos.hrast).some((q) => q > 0);
 
 export interface Prihod { readonly redovi: readonly Celija[][]; readonly ukupno: Record<Grupa, number> }
 function prihodPoGrupama(z: OdjelZbir, cj: Cjenovnik): { cel: Record<Grupa, Celija[][]>; ukupno: Record<Grupa, number> } {
-  const cel = { cet: [], buk: [], plem: [] } as Record<Grupa, Celija[][]>;
-  const ukupno: Record<Grupa, number> = { cet: 0, buk: 0, plem: 0 };
+  const cel = { cet: [], buk: [], plem: [], hrast: [] } as Record<Grupa, Celija[][]>;
+  const ukupno: Record<Grupa, number> = { cet: 0, buk: 0, plem: 0, hrast: 0 };
   for (const g of GRUPE) {
+    if (g === "hrast" && !imaHrasta(z)) continue;
     for (const [naziv, id] of PRIHOD[g]) {
       const q = z.unos[g][id] ?? 0;
       if (g === "plem" && id === "pt3" && q === 0) continue; // uzorak za plemenite lišćare nema PT 3
@@ -62,7 +67,7 @@ function tabelaPrihoda(z: OdjelZbir, cj: Cjenovnik): Tab {
   const zbirRed = (naslov: string, v: number): Celija[] => [{ t: naslov, span: 3, por: "r", b: true }, { t: km(v), por: "r", b: true }];
   const blok = (g: Grupa, prve: Celija[]): Celija[][] => [
     [...prve, ...cel[g][0]!], ...cel[g].slice(1), zbirRed(g === "cet" ? "UKUPNO ČETINARI =" : "UKUPNO LIŠĆARI =", ukupno[g])];
-  const lis = ukupno.buk + ukupno.plem;
+  const hrast = imaHrasta(z), lis = ukupno.buk + ukupno.plem + ukupno.hrast;
   const redovi: Celija[][] = [
     [{ t: "FORMIRANJE UKUPNOG PRIHODA", span: 6, por: "c", b: true }],
     [{ t: "VRSTA DRVETA", span: 2, redova: 2, por: "c", b: true }, { t: "VRSTA SORTIMENTA", redova: 2, por: "c", b: true },
@@ -70,8 +75,9 @@ function tabelaPrihoda(z: OdjelZbir, cj: Cjenovnik): Tab {
     [{ t: "KM/m³", por: "c", b: true }, { t: "m³", por: "c", b: true }, { t: "KM", por: "c", b: true }],
     [{ t: "1", span: 2, por: "c", b: true }, ...["2", "3", "4", "5"].map((t): Celija => ({ t, por: "c", b: true }))],
     ...blok("cet", [{ t: "ČETINARI", span: 2, redova: n("cet") + 1, okomito: true, por: "c", b: true }]),
-    ...blok("buk", [{ t: "LIŠĆARI", redova: n("buk") + n("plem") + 2, okomito: true, por: "c", b: true }, { t: "BUKVA", redova: n("buk") + 1, okomito: true, por: "c", b: true }]),
+    ...blok("buk", [{ t: "LIŠĆARI", redova: n("buk") + n("plem") + 2 + (hrast ? n("hrast") + 1 : 0), okomito: true, por: "c", b: true }, { t: "BUKVA", redova: n("buk") + 1, okomito: true, por: "c", b: true }]),
     ...blok("plem", [{ t: "PLEMENITI LIŠĆARI", redova: n("plem") + 1, okomito: true, por: "c", b: true }]),
+    ...(hrast ? blok("hrast", [{ t: "HRAST", redova: n("hrast") + 1, okomito: true, por: "c", b: true }]) : []),
     [{ t: "", span: 6, bez: true }],
     [{ t: "UKUPNO LIŠĆARI =", span: 5, por: "c", b: true }, { t: km(lis), por: "r", b: true }],
     [{ t: "", span: 6, bez: true }],
@@ -112,7 +118,7 @@ export function omjerDokument(odjel: string, gj: string, z: OdjelZbir, cj: Cjeno
     zaglavlje: null,
     strane: [
       [...naslov, tabelaOmjera("cet", z), par("", { pt: 9 }), par("", { pt: 9 }), tabelaOmjera("buk", z)],
-      [tabelaOmjera("plem", z)],
+      [tabelaOmjera("plem", z), ...(imaHrasta(z) ? [par("", { pt: 9 }), par("", { pt: 9 }), tabelaOmjera("hrast", z)] : [])],
       [tabelaPrihoda(z, cj)],
       [tabelaTroskova(z, p)],
     ],

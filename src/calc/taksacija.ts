@@ -26,12 +26,12 @@ export const intenzitet = (redovi: readonly Red[]): number | null => {
 };
 
 export const grupaVrste = (vrsta: string): Grupa =>
-  jeCetinar(vrsta) ? "cet" : vrsta === "PLEMENITI LIŠĆARI" ? "plem" : "buk";
+  jeCetinar(vrsta) ? "cet" : vrsta === "PLEMENITI LIŠĆARI" ? "plem" : vrsta === "HRAST KITNJAK" || vrsta === "HRAST LUŽNJAK" ? "hrast" : "buk";
 export const doznakaPoGrupi = (redovi: readonly Red[]): Record<Grupa, number> =>
   redovi.reduce<Record<Grupa, number>>((s, r) => {
     const g = grupaVrste(r.vrsta);
     return { ...s, [g]: s[g] + zbir(r.c) };
-  }, { cet: 0, buk: 0, plem: 0 });
+  }, { cet: 0, buk: 0, plem: 0, hrast: 0 });
 
 export function izracunaj(
   o: Odsjek, s: OdsjekState, prirast: PoVrstama | undefined, normala: Normala | undefined,
