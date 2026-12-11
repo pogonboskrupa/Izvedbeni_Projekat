@@ -116,3 +116,12 @@ test("tekstualni dio: brojevi se računaju, broj odsjeka prati odjel", () => {
   const jedan = tekstPara(xml(napraviTekst(s, { odjel: "7/1", gj: "UNAC", odsjeci: [od(1, 10)], polja: { t_polozaj: "Odjel je ravan." } })));
   assert.ok(jedan.includes("ima jedan odsjek") && jedan.includes("Odjel je ravan.") && !jedan.includes("odsjek 02"));
 });
+
+test("tekstualni dio: sistem gazdovanja iz postavki zamjenjuje opis", () => {
+  const s = ucitajSablon(new Uint8Array(readFileSync("data/tekstualni_dio.docx")));
+  const o: OdsjekTekst = { odsjek: 1, povrsina: 10, gk: 1116, stabla: 10, razredi: [1, 1, 1, 1, 1, 1], lis: null, cet: null };
+  const polja = { t_g_sistemi: "Preborni", t_g_sis0_teh: "Opis preborne tehnike.", t_g_sis0_pri: "Prvi dio.\n\nDrugi dio.", t_g_gksis_1116: "Preborni" };
+  const t = tekstPara(strFromU8(unzipSync(napraviTekst(s, { odjel: "5/2", gj: "X", odsjeci: [o], polja }))["word/document.xml"]!));
+  assert.ok(t.includes("Opis preborne tehnike.") && t.includes("Drugi dio.") && t.includes("Sistem gospodarenja: Preborni"));
+  assert.ok(!t.includes("Doznaka stabala provedena je na principu"));
+});

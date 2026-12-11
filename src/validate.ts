@@ -56,10 +56,10 @@ export function parseElaborat(text: string): Elaborat {
   return { ...(m as unknown as Elaborat), cjenovnik: parseCjenovnik(m.cjenovnik) };
 }
 
-const OBRAZAC_KLJUC = /^(_|\d+_[\d~A-Za-z-]+)$/, POLJE_KLJUC = /^[a-z0-9_]{1,24}$/;
+const OBRAZAC_KLJUC = /^(_|\d+_[\d~A-Za-z-]+)$/, POLJE_KLJUC = /^[a-zA-Z0-9_]{1,32}$/;
 export function parseObrasci(x: unknown): Obrasci {
   return Object.fromEntries(Object.entries(obj(x)).filter(([k]) => OBRAZAC_KLJUC.test(k)).slice(0, 500).map(([k, o]) => [k,
-    Object.fromEntries(Object.entries(obj(o)).filter(([f, v]) => POLJE_KLJUC.test(f) && typeof v === "string").slice(0, 80).map(([f, v]) => [f, (v as string).slice(0, 600)]))]));
+    Object.fromEntries(Object.entries(obj(o)).filter(([f, v]) => POLJE_KLJUC.test(f) && typeof v === "string").slice(0, 400).map(([f, v]) => [f, (v as string).slice(0, 4000)]))]));
 }
 
 export const ID_RE = /^\d+_[\d~A-Za-z-]+_\d+_[\d.]+$/;

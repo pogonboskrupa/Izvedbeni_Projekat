@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.4.1
+- Postavke: sekcija Sistemi gazdovanja (opis tehnike, princip doznake), vezana za gazdinsku klasu i ispisana u Tekstualnom dijelu. Sigurnosna kopija više ne skraćuje duge tekstove.
+
 ## 1.4
 - Novi tab Postavke, sekcija Gazdinske klase: opis se upiše jednom po klasi i sam ulazi u Tekstualni dio.
 

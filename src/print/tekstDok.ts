@@ -140,6 +140,16 @@ export function zadano(s: Sablon, odjel: string, gj: string, gkovi: readonly num
   return o;
 }
 
+// ---- sistemi gazdovanja (Postavke): naziv + opis tehnike + princip doznake, vezani za gazdinsku klasu ----
+export interface Sistem { readonly naziv: string; readonly teh: string; readonly pri: string }
+export const sistemUzorak = (s: Sablon): Sistem => ({
+  naziv: "Skupinasto-preborni", teh: ocisti(izvorni(s, 201)),
+  pri: [222, 223, 224, 225, 226, 227].map((i) => ocisti(izvorni(s, i))).join("\n\n"),
+});
+export const sistemi = (p: Polja): Sistem[] => (p["t_g_sistemi"] ?? "").split("|").filter((n) => n !== "")
+  .map((naziv, i) => ({ naziv, teh: p[`t_g_sis${i}_teh`] ?? "", pri: p[`t_g_sis${i}_pri`] ?? "" }));
+export const sistemKlase = (p: Polja, gk: number): Sistem | null => sistemi(p).find((x) => x.naziv === p[`t_g_gksis_${gk}`]) ?? null;
+
 // ---- tekstovi koji se računaju iz podataka ----
 const p2 = (n: number): string => String(n).padStart(2, "0");
 const broj = (x: number): string => pr(x, 2, false).replace(/,00$/, "").replace(/(,\d)0$/, "$1");
@@ -224,6 +234,14 @@ export function napraviTekst(s: Sablon, u: TekstUlaz): Uint8Array {
   pov(575, (x) => zamijeniRegex(x, /\d[\d.,]*m3\)/, `${n(s3)}m3)`));
   pov(576, (x) => zamijeniRegex(zamijeniRegex(x, /\d[\d.,]*m3 \(/, `${n(s20)}m3 (`), /\d[\d.,]*m3\./, `${n(s50)}m3.`));
   pov(577, (x) => zamijeniRegex(x, /\d[\d.,]*\s*m3/g, `${n(s20)} m3`));
+
+  const sis = sistemKlase(u.polja, u.odsjeci[0]!.gk);
+  if (sis) {
+    if (sis.naziv && !mijenja("t_sistem")) pov(158, (x) => cijeliPar(x, `Sistem gospodarenja: ${sis.naziv}`));
+    if (sis.teh.trim()) pov(201, (x) => cijeliPar(x, sis.teh.trim()));
+    const dijelovi = sis.pri.split(/\n\s*\n/).map((d) => d.trim()).filter((d) => d !== "");
+    if (dijelovi.length) [222, 223, 224, 225, 226, 227].forEach((i, k) => pov(i, (x) => (k < dijelovi.length ? cijeliPar(x, k === 5 ? dijelovi.slice(5).join(" ") : dijelovi[k]!) : "")));
+  }
 
   const segmenti: { a: number; b: number; tekst: string }[] = [];
 
