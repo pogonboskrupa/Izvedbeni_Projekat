@@ -14,7 +14,7 @@ export function poljaObrasca(ctx: Ctx): { polja: () => Polja; postavi: (ime: str
   const kljuc = kljucOdjela(ctx.odsjek);
   return {
     polja: () => ({ ...ctx.store.obrazac("_"), ...ctx.store.obrazac(kljuc) }),
-    postavi: (ime, v) => ctx.store.setObrazac(GLOBALNA.has(ime) ? "_" : kljuc, { [ime]: v }),
+    postavi: (ime, v) => ctx.store.setObrazac(GLOBALNA.has(ime) || ime.startsWith("t_g_") ? "_" : kljuc, { [ime]: v }),
   };
 }
 

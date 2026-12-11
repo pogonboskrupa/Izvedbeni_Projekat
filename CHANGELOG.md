@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.3
+- Novi tab Tekstualni dio: popunjava originalni Word uzorak (odjel 5/2). Iz podataka se računaju brojevi stabala, mase, razredi, intenziteti i dozvoljene štete; ostale stavke se uređuju u listi „Stavke koje se moraju promijeniti“.
+
 ## 1.2
 - Štampa i Word bliže uzorcima: veličine slova (11 pt, tabela prijave 8,5 pt), zaglavlje s logom, visine redova i širine kolona.
 - Aplikacija pamti zadnji otvoreni tab.

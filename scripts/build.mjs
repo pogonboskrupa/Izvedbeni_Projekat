@@ -12,3 +12,6 @@ copyFileSync("src/index.html", "dist/index.html");
 copyFileSync("src/print/print.css", "dist/print.css");
 // Elaborat objavljen uz aplikaciju (data/elaborat.json) učitava se automatski.
 if (existsSync("data/elaborat.json")) copyFileSync("data/elaborat.json", "dist/elaborat.json");
+
+// Uzorak tekstualnog dijela (Word) koji tab "Tekstualni dio" popunjava.
+if (existsSync("data/tekstualni_dio.docx")) copyFileSync("data/tekstualni_dio.docx", "dist/tekstualni_dio.docx");

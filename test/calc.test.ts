@@ -97,3 +97,22 @@ test("dokumenti za štampu se grade iz zbira odjela", async () => {
   assert.equal(zapisnikDokument("1", "PROBNA JEDINICA", t.redovi, z, {}).strane.length, 3);
   assert.equal(prijavaDokument(odsjek, [{ o: odsjek, t }], {}).strane.length, 1);
 });
+
+import { readFileSync } from "node:fs";
+import { strFromU8, unzipSync } from "fflate";
+import { napraviTekst, tekstPara, ucitajSablon, type OdsjekTekst } from "../src/print/tekstDok";
+
+test("tekstualni dio: brojevi se računaju, broj odsjeka prati odjel", () => {
+  const s = ucitajSablon(new Uint8Array(readFileSync("data/tekstualni_dio.docx")));
+  const od = (n: number, pov: number): OdsjekTekst => ({ odsjek: n, povrsina: pov, gk: 1116, stabla: 100, razredi: [1, 2, 3, 4, 5, 6], lis: { ost: 25, doz: 18.8 }, cet: null });
+  const xml = (b: Uint8Array): string => strFromU8(unzipSync(b)["word/document.xml"]!);
+  const tri = tekstPara(xml(napraviTekst(s, { odjel: "7/1", gj: "UNAC", odsjeci: [od(1, 10), od(2, 5), od(3, 5)], polja: {} })));
+  assert.ok(tri.includes("odjel 7/1 pripada G.J. “UNAC“"));
+  assert.ok(tri.includes("ima tri odsjeka"));
+  assert.ok(tri.includes("odsjek 03"));
+  assert.ok(tri.includes("Ukupan broj doznačenih stabala je 300."));
+  assert.ok(tri.includes("iznosi 25,0 % i prelazi dozvoljeni intenzitet po ŠGO koji iznosi 18,8%"));
+  assert.ok(!tri.includes("5/2"));
+  const jedan = tekstPara(xml(napraviTekst(s, { odjel: "7/1", gj: "UNAC", odsjeci: [od(1, 10)], polja: { t_polozaj: "Odjel je ravan." } })));
+  assert.ok(jedan.includes("ima jedan odsjek") && jedan.includes("Odjel je ravan.") && !jedan.includes("odsjek 02"));
+});
