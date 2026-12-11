@@ -4,7 +4,7 @@ import { kolona } from "../calc/taksacija";
 import type { Ctx } from "./context";
 import { dokumentAkcije, formaPolja, imeFajla, poljaObrasca, type PoljeOpis } from "./dokument";
 import { h } from "./dom";
-import { stavkeOdjela } from "./odjel";
+import { odjelUpozorenja, stavkeOdjela } from "./odjel";
 
 const POLJA: readonly PoljeOpis[] = [
   { ime: "rok", naslov: "Planirani rok za sječu", pomoc: "u 2027./2028. godini" },
@@ -20,11 +20,12 @@ const POLJA: readonly PoljeOpis[] = [
 
 export function prijavaView(ctx: Ctx): HTMLElement {
   const p = poljaObrasca(ctx);
-  const stavke = stavkeOdjela(ctx).filter((x) => zbir(kolona(x.t.redovi, "c")) > 0);
+  const sve = stavkeOdjela(ctx), stavke = sve.filter((x) => zbir(kolona(x.t.redovi, "c")) > 0);
   const napravi = () => prijavaDokument(ctx.odsjek, stavke, p.polja());
   const dok = dokumentAkcije(ctx, napravi, imeFajla("Prijava sječe", ctx));
   return h("div", { className: "stack" },
     h("p", { className: "note" }, `Prijava sječe za odjel ${ctx.odsjek.odjel}: u tabeli su odsjeci ovog odjela s unesenom doznakom (${stavke.length}). Tekstovi se pamte i važe za sve odjele, osim roka, vrste sječe i datuma.`),
+    odjelUpozorenja(sve, false),
     h("section", { className: "block entry" }, h("div", { className: "blockhead" }, h("h3", {}, "Podaci za prijavu"), dok.akcije),
       h("div", { className: "forma" }, ...formaPolja(POLJA, p, dok.osvjezi))),
     dok.pregled);

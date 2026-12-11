@@ -5,7 +5,7 @@ import { autoTekstovi, napraviTekst, RUCNO, ucitajSablon, vrijednosti, zadano, t
 import type { Ctx } from "./context";
 import { imeFajla, poljaObrasca } from "./dokument";
 import { fmt, h } from "./dom";
-import { stavkeOdjela, type Stavka } from "./odjel";
+import { odjelUpozorenja, stavkeOdjela, type Stavka } from "./odjel";
 
 let sablon: Promise<Sablon> | null = null;
 export const ucitaj = (): Promise<Sablon> => (sablon ??= fetch("tekstualni_dio.docx", { cache: "no-cache" })
@@ -40,8 +40,7 @@ function sadrzaj(ctx: Ctx, s: Sablon): HTMLElement[] {
   const gkovi = odsjeci.map((o) => o.gk);
 
   const upozorenja = [
-    ...odsjeci.filter((o) => o.stabla === 0).map((o) => `Odsjek ${String(o.odsjek).padStart(2, "0")}: nije unesen broj doznačenih stabala (kartica Taksacioni podaci).`),
-    ...odsjeci.filter((o) => o.razredi.every((x) => x === 0)).map((o) => `Odsjek ${String(o.odsjek).padStart(2, "0")}: nema doznačene mase.`),
+    ...odsjeci.filter((o) => o.stabla === 0).map((o) => `${odsjeci.length === 1 ? "Odjel" : `Odsjek ${String(o.odsjek).padStart(2, "0")}`}: nije unesen broj doznačenih stabala (kartica Taksacioni podaci).`),
   ];
 
   const auto = h("div", { className: "stack" });
@@ -90,6 +89,7 @@ function sadrzaj(ctx: Ctx, s: Sablon): HTMLElement[] {
   osvjezi();
   return [
     h("p", { className: "note" }, `Tekstualni dio odjela ${ctx.odsjek.odjel} pravi se iz originalnog uzorka (odjel 5/2): raspored, tabele i slike ostaju isti. Brojevi (stabla, masa po razredima, m³/ha, intenzitet, dozvoljene štete, površine, GK) računaju se automatski. Štampa ide iz Worda. Tabela normalne zalihe i slike radnih kapaciteta ostaju iz uzorka – po potrebi ih izmijeni u Wordu.`),
+    odjelUpozorenja(stavke, false),
     upozorenja.length ? h("ul", { className: "warn" }, ...upozorenja.map((x) => h("li", {}, x))) : h("span"),
     h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Automatski iz aplikacije"), word), h("div", { className: "scroll" }, auto)),
     h("section", { className: "block" }, h("h3", {}, "Stavke koje se moraju promijeniti"),

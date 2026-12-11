@@ -114,7 +114,7 @@ test("tekstualni dio: brojevi se računaju, broj odsjeka prati odjel", () => {
   assert.ok(tri.includes("iznosi 25,0 % i prelazi dozvoljeni intenzitet po ŠGO koji iznosi 18,8%"));
   assert.ok(!tri.includes("5/2"));
   const jedan = tekstPara(xml(napraviTekst(s, { odjel: "7/1", gj: "UNAC", odsjeci: [od(1, 10)], polja: { t_polozaj: "Odjel je ravan." } })));
-  assert.ok(jedan.includes("ima jedan odsjek") && jedan.includes("Odjel je ravan.") && !jedan.includes("odsjek 02"));
+  assert.ok(jedan.includes("Ukupna površina odjela je 10 ha.") && jedan.includes("Odjel je ravan.") && !jedan.includes("odsjek 02"));
 });
 
 test("tekstualni dio: sistem gazdovanja iz postavki zamjenjuje opis", () => {
@@ -124,4 +124,12 @@ test("tekstualni dio: sistem gazdovanja iz postavki zamjenjuje opis", () => {
   const t = tekstPara(strFromU8(unzipSync(napraviTekst(s, { odjel: "5/2", gj: "X", odsjeci: [o], polja }))["word/document.xml"]!));
   assert.ok(t.includes("Opis preborne tehnike.") && t.includes("Drugi dio.") && t.includes("Sistem gospodarenja: Preborni"));
   assert.ok(!t.includes("Doznaka stabala provedena je na principu"));
+});
+
+test("tekstualni dio: odjel s jednim odsjekom piše samo o odjelu", () => {
+  const s = ucitajSablon(new Uint8Array(readFileSync("data/tekstualni_dio.docx")));
+  const o: OdsjekTekst = { odsjek: 0, povrsina: 12.5, gk: 1116, stabla: 50, razredi: [1, 1, 1, 1, 1, 1], lis: null, cet: null };
+  const t = tekstPara(strFromU8(unzipSync(napraviTekst(s, { odjel: "27", gj: "X", odsjeci: [o], polja: {} }))["word/document.xml"]!));
+  assert.ok(t.includes("Ukupna površina odjela je 12,5 ha.") && t.includes("U odjelu 27  ukupno je doznačeno") && t.includes("Odjel 27 G.J.“X“ površine 12,5ha pripada"));
+  assert.ok(!t.includes("odsjek 00") && !t.includes("01-1116"));
 });

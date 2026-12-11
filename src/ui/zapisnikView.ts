@@ -2,7 +2,7 @@ import { zapisnikDokument } from "../print/zapisnikDok";
 import type { Ctx } from "./context";
 import { dokumentAkcije, formaPolja, imeFajla, poljaObrasca, type PoljeOpis } from "./dokument";
 import { h } from "./dom";
-import { stavkeOdjela, zbirOdjela } from "./odjel";
+import { odjelUpozorenja, stavkeOdjela, zbirOdjela } from "./odjel";
 
 const POLJA: readonly PoljeOpis[] = [
   { ime: "broj", naslov: "Broj" }, { ime: "dana", naslov: "Dana (zaglavlje)" }, { ime: "datumPregleda", naslov: "Datum pregleda doznake" },
@@ -33,6 +33,7 @@ export function zapisnikView(ctx: Ctx): HTMLElement {
       }))))))));
   return h("div", { className: "stack" },
     h("p", { className: "note" }, `Zapisnik o pregledu odjela ${ctx.odsjek.odjel}: doznačena masa i sortimenti se zbrajaju za sve odsjeke odjela (iz kartica Taksacioni podaci i Omjer sortimenata). Imena komisije i ostali stalni tekstovi se pamte za sve odjele.`),
+    odjelUpozorenja(stavke, true),
     h("section", { className: "block entry" }, h("div", { className: "blockhead" }, h("h3", {}, "Podaci za zapisnik"), dok.akcije),
       h("div", { className: "forma" }, ...formaPolja(POLJA, p, dok.osvjezi))),
     ...tabeleUslova, dok.pregled);

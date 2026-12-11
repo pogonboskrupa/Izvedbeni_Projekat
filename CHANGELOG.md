@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.5.1
+- Odjel s jednim odsjekom: Tekstualni dio piše samo o odjelu (bez riječi odsjek i oznake odsjeka). Upozorenje u Prijavi, Zapisniku, Omjeru i Tekstualnom dijelu ako odsjek sa zalihom nema unesenu doznaku ili omjer.
+
 ## 1.5
 - Postavke: podtabovi (Gazdinske klase, Sistemi gazdovanja). Gazdinske klase: pretraga i filter klasa bez opisa. Sistemi: lista lijevo, široki uređivač desno, brojač paragrafa i pregled koje klase koriste sistem.
 

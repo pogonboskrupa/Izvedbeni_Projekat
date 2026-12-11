@@ -175,26 +175,29 @@ export function autoTekstovi(u: TekstUlaz, p: Record<string, string>): AutoTekst
   const stabla = u.odsjeci.reduce((a, o) => a + o.stabla, 0), masa = u.odsjeci.reduce((a, o) => a + ukupno(o), 0);
   const pov = u.odsjeci.reduce((a, o) => a + o.povrsina, 0);
   r.push({ naslov: "Uvod: broj stabala i godine", tekst: `Ukupan broj doznačenih stabala je ${stabla}. Doznaka stabala je urađena u ${p["t_godDoznake"]}. godini, a odjel će se sjeći u toku ${p["t_godSjece"]} godine.` });
-  r.push({ naslov: "Prostorno uređenje", tekst: `Prema šumsko-privrednoj osnovi odjel ${u.odjel} pripada G.J. “${GJ}“, a po teritorijalnoj političkoj podjeli odjeli se nalazi na području općine ${p["t_opcina"]}. Ukupna površina odjela je ${broj(pov)} ha i ima ${rijecOdsjeka(u.odsjeci.length)}.` });
+  r.push({ naslov: "Prostorno uređenje", tekst: `Prema šumsko-privrednoj osnovi odjel ${u.odjel} pripada G.J. “${GJ}“, a po teritorijalnoj političkoj podjeli odjeli se nalazi na području općine ${p["t_opcina"]}. Ukupna površina odjela je ${broj(pov)} ha${jedan(u) ? "" : ` i ima ${rijecOdsjeka(u.odsjeci.length)}`}.` });
   for (const o of u.odsjeci) {
-    r.push({ naslov: `Opis odsjeka ${p2(o.odsjek)}`, tekst: opisOdsjeka(u, o, gjn, p) });
-    r.push({ naslov: `Doznaka, odsjek ${p2(o.odsjek)}`, tekst: doznakaTekst(u, o) });
-    r.push({ naslov: `Intenzitet, odsjek ${p2(o.odsjek)}`, tekst: intenzitetTekst(o, u.odsjeci.indexOf(o), p) });
+    r.push({ naslov: jedan(u) ? "Opis odjela" : `Opis odsjeka ${p2(o.odsjek)}`, tekst: opisOdsjeka(u, o, gjn, p) });
+    r.push({ naslov: jedan(u) ? "Doznaka" : `Doznaka, odsjek ${p2(o.odsjek)}`, tekst: doznakaTekst(u, o) });
+    r.push({ naslov: jedan(u) ? "Intenzitet" : `Intenzitet, odsjek ${p2(o.odsjek)}`, tekst: intenzitetTekst(o, u.odsjeci.indexOf(o), p) });
   }
   const s3 = masa * 0.03, s20 = s3 * 0.2, s50 = s3 * 0.5;
   r.push({ naslov: "Dozvoljene štete (3 % doznačene mase; 20 % i 50 % te vrijednosti)", tekst: `Ukupno do ${pr(s3, 2, false)} m3; susjedna stabla ${pr(s20, 2, false)} m3; duž puta ${pr(s50, 2, false)} m3; primicanje ${pr(s20, 2, false)} m3.` });
-  r.push({ naslov: "Okoliš: gazdinska klasa i površina", tekst: `${gkTekst(u)}  |  ${u.odsjeci.map((o) => `${p2(o.odsjek)}-${ha(o.povrsina)}`).join(";")}` });
+  r.push({ naslov: "Okoliš: gazdinska klasa i površina", tekst: `${gkTekst(u)}  |  ${povrsineTekst(u)}` });
   return r;
 }
 
 const opisOdsjeka = (u: TekstUlaz, o: OdsjekTekst, gjn: string, p: Record<string, string>): string =>
-  `Odjel ${u.odjel} G.J.“${gjn}“ odsjek ${p2(o.odsjek)}, površine ${ha(o.povrsina)} pripada ${o.gk}-oj gazdinskoj klasi tj. ${p[`t_g_gk_${o.gk}`] || OPIS_GK_PLACEHOLDER}`;
-const gkTekst = (u: TekstUlaz): string => u.odsjeci.map((o) => `${p2(o.odsjek)}-${o.gk}`).join(";");
+  `Odjel ${u.odjel} G.J.“${gjn}“${jedan(u) ? "" : ` odsjek ${p2(o.odsjek)},`} površine ${ha(o.povrsina)} pripada ${o.gk}-oj gazdinskoj klasi tj. ${p[`t_g_gk_${o.gk}`] || OPIS_GK_PLACEHOLDER}`;
+// Odjel s jednim odsjekom je u tekstu samo „odjel“: bez riječi odsjek i bez oznake odsjeka.
+const jedan = (u: TekstUlaz): boolean => u.odsjeci.length === 1;
+const gkTekst = (u: TekstUlaz): string => u.odsjeci.map((o) => (jedan(u) ? String(o.gk) : `${p2(o.odsjek)}-${o.gk}`)).join(";");
+const povrsineTekst = (u: TekstUlaz): string => u.odsjeci.map((o) => (jedan(u) ? ha(o.povrsina) : `${p2(o.odsjek)}-${ha(o.povrsina)}`)).join(";");
 
 const doznakaTekst = (u: TekstUlaz, o: OdsjekTekst): string => {
   const uk = ukupno(o), maks = o.razredi.reduce((bi, x, i) => (x > (o.razredi[bi] ?? 0) ? i : bi), 0);
   const razred = maks === 5 ? "preko 80 cm" : `${RAZREDI[maks]} cm`;
-  return `U odjelu ${u.odjel}, odsjek ${p2(o.odsjek)}  ukupno je doznačeno  ${o.stabla} stabala, ukupne drvne mase ${pr(uk, 2, false)} m3. Najviše je doznačeno drvne mase u debljinskoj  klasi; ${razred},  po hektaru je doznačeno ${o.povrsina > 0 ? Math.round(o.stabla / o.povrsina) : 0} stabala, odnosno ${pr(o.povrsina > 0 ? uk / o.povrsina : 0, 2, false)}m3/ha. `;
+  return `U odjelu ${u.odjel}${jedan(u) ? "" : `, odsjek ${p2(o.odsjek)}`}  ukupno je doznačeno  ${o.stabla} stabala, ukupne drvne mase ${pr(uk, 2, false)} m3. Najviše je doznačeno drvne mase u debljinskoj  klasi; ${razred},  po hektaru je doznačeno ${o.povrsina > 0 ? Math.round(o.stabla / o.povrsina) : 0} stabala, odnosno ${pr(o.povrsina > 0 ? uk / o.povrsina : 0, 2, false)}m3/ha. `;
 };
 
 const intenzitetTekst = (o: OdsjekTekst, ind: number, p: Record<string, string>): string => {
@@ -226,9 +229,9 @@ export function napraviTekst(s: Sablon, u: TekstUlaz): Uint8Array {
   const ukStabla = u.odsjeci.reduce((a, o) => a + o.stabla, 0), masa = u.odsjeci.reduce((a, o) => a + ukupno(o), 0);
   const ukPov = u.odsjeci.reduce((a, o) => a + o.povrsina, 0);
   pov(65, (x) => cijeliPar(x, `Ukupan broj doznačenih stabala je ${ukStabla}. Doznaka stabala je urađena u ${p["t_godDoznake"]}. godini, a odjel će se sjeći u toku ${p["t_godSjece"]} godine.`));
-  pov(96, (x) => cijeliPar(x, `Prema šumsko-privrednoj osnovi odjel ${u.odjel} pripada G.J. “${u.gj.toUpperCase()}“, a po teritorijalnoj političkoj podjeli odjeli se nalazi na području općine ${p["t_opcina"]}. Ukupna površina odjela je ${broj(ukPov)} ha i ima ${rijecOdsjeka(u.odsjeci.length)}.`));
+  pov(96, (x) => cijeliPar(x, `Prema šumsko-privrednoj osnovi odjel ${u.odjel} pripada G.J. “${u.gj.toUpperCase()}“, a po teritorijalnoj političkoj podjeli odjeli se nalazi na području općine ${p["t_opcina"]}. Ukupna površina odjela je ${broj(ukPov)} ha${jedan(u) ? "" : ` i ima ${rijecOdsjeka(u.odsjeci.length)}`}.`));
   pov(420, (x) => cijeliPar(x, gkTekst(u)));
-  pov(422, (x) => cijeliPar(x, u.odsjeci.map((o) => `${p2(o.odsjek)}-${ha(o.povrsina)}`).join(";")));
+  pov(422, (x) => cijeliPar(x, povrsineTekst(u)));
   if (mijenja("t_g_projektant")) pov(629, (x) => cijeliPar(x, p["t_g_projektant"] ?? ""));
   const s3 = masa * 0.03, s20 = s3 * 0.2, s50 = s3 * 0.5, n = (v: number): string => pr(v, 2, false);
   pov(575, (x) => zamijeniRegex(x, /\d[\d.,]*m3\)/, `${n(s3)}m3)`));
