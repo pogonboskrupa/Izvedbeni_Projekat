@@ -67,12 +67,13 @@ export function taksacijaView(ctx: Ctx): HTMLElement {
   const rucno = stanje(ctx).izvor === "rucno";
   const cols = KLASE.map((_, i) => i).filter((i) => i > 0 || imaPrvu || rucno);
 
-  const gore = h("div", { className: "stack" }), sredina = h("div", { className: "stack" }), dolje = h("div", { className: "stack" });
+  const gore = h("div", { className: "stack" }), ukupnoDoz = h("div", { className: "stack" }), sredina = h("div", { className: "stack" }), dolje = h("div", { className: "stack" });
   const refresh = (): void => {
     const t = calc();
     gore.replaceChildren(sazetak(t), upozorenja(t.upozorenja),
       poKlasama("a) Stanje u doba uređivanja (m³)", t, "a", cols),
       poKlasama(`b) Stanje pred sječu: a + prirast × ${stanje(ctx).godine} god. (m³)`, t, "b", cols));
+    ukupnoDoz.replaceChildren(poKlasama("Ukupno doznačena drvna masa (m³)", t, "c", cols));
     sredina.replaceChildren(poKlasama("d) Stanje poslije sječe: b − c (m³)", t, "d", cols), tabelaIntenziteta(t, cols),
       normale(t, o.gk, cols), poKlasama("Broj stabala u doba uređivanja", t, "nA", cols, 0));
     dolje.replaceChildren(poKlasama("Broj stabala poslije sječe", t, "nOst", cols, 0));
@@ -158,6 +159,6 @@ export function taksacijaView(ctx: Ctx): HTMLElement {
 
   refresh();
   return h("div", { className: "stack" }, stampa(ctx), izvorBira(), ...(rucno ? [rucniUnos()] : []), gore,
-    unos("c) Doznačena drvna masa (m³)", "doznaka", "doz"), dodaj, sredina,
+    unos("c) Doznačena drvna masa (m³)", "doznaka", "doz"), dodaj, ukupnoDoz, sredina,
     unos("Doznačena stabla (kom)", "stabla", "stb"), dolje);
 }
