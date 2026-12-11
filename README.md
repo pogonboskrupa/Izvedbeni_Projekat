@@ -19,7 +19,7 @@ npm run build        # dist/
 npx serve dist
 ```
 
-`elaborat.json` pravi `scripts/build_data.py` (Python 3.10+, `openpyxl`, `pdftotext`):
+`data/elaborat.json` pravi `scripts/build_from_csv.py` iz CSV-ova u `Pregled_po_odsjecima/`; potpuniji `elaborat.json` pravi `scripts/build_data.py` (Python 3.10+, `openpyxl`, `pdftotext`):
 ```
 python3 scripts/build_data.py <folder_inventure> <taksacija.xlsx> <cijene.json> elaborat.json
 ```
