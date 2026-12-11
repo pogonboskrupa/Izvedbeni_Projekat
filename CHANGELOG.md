@@ -1,5 +1,9 @@
 # Verzije
 
+## 1.2
+- Štampa i Word bliže uzorcima: veličine slova (11 pt, tabela prijave 8,5 pt), zaglavlje s logom, visine redova i širine kolona.
+- Aplikacija pamti zadnji otvoreni tab.
+
 ## 1.1
 - Taksacioni podaci: izbor izvora (iz elaborata ili ručni unos po ha), poslije sječe nikad ispod 0 (obojena ćelija), tabela ukupno doznačene mase.
 - Novi tabovi: Prijava sječe i Zapisnik, s Word i štampom po uzorcima.

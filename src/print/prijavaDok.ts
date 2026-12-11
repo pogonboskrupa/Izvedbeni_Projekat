@@ -34,7 +34,7 @@ function tabela(stavke: readonly PrijavaStavka[]): Tab {
     [...["Četinari", "Lišćari", "Ukupno", "Četinari", "Lišćari", "Ukupno", "Čet.", "Liš.", "Čet.", "Liš."].map((t) => z(t, { b: true }))],
     Array.from({ length: 13 }, (_, i) => z(`${i + 1}.`, { b: true })),
     ...stavke.map(red), prazan(), prazan(),
-  ], { pt: 8, visina: 330 });
+  ], { pt: 8.5, visina: 360 });
 }
 
 const podvuci = (naziv: string, izabrano: boolean): Tekst => tx(naziv, { u: izabrano });
@@ -58,7 +58,7 @@ export function prijavaDokument(odsjek: Odsjek, stavke: readonly PrijavaStavka[]
       par([tx('KANTON: "UNSKO-SANSKI"', { b: true })]),
       par([tx('Šumsko-privredno društvo: "UNSKO-SANSKE ŠUME" d.o.o.', { b: true })]),
       par([tx("Sjedište: Bosanska Krupa", { b: true })]),
-      prazanPar(), par([tx("PRIJAVA SJEČE", { b: true })], { por: "c", pt: 12 }), prazanPar(),
+      prazanPar(), par([tx("PRIJAVA SJEČE", { b: true })], { por: "c", pt: 14 }), prazanPar(),
       par("Šumsko-gospodarsko područje:   UNSKO"),
       par(`Gospodarska jedinica: ${odsjek.gj.replace(/ /g, "-")}`),
       prazanPar(),
@@ -66,7 +66,7 @@ export function prijavaDokument(odsjek: Odsjek, stavke: readonly PrijavaStavka[]
       prazanPar(),
       par([tx("Vrsta sječe:   "), podvuci("Redovna", !sanitarna), tx("      "), podvuci("Sanitarna", sanitarna), tx("      (podvući)")]),
       par(`Obrazloženje za sanitarnu sječu: ${sanitarna && obrazlozenje ? obrazlozenje : "_".repeat(45)}`),
-      ...(sanitarna && obrazlozenje ? [] : [par("_".repeat(84))]),
+      ...(sanitarna && obrazlozenje ? [] : [par("_".repeat(76))]),
       prazanPar(),
       par([tx("m"), tx("3", { sup: true }), tx(" krupno drvo preko 7 cm")], { por: "r", pt: 8 }),
       tabela(stavke),
@@ -74,7 +74,7 @@ export function prijavaDokument(odsjek: Odsjek, stavke: readonly PrijavaStavka[]
       par(`Način obnove šuma. ${p.obnova ?? ""}`, { por: "j" }), prazanPar(),
       par(`Šumsko-uzgojne i zaštitne mjere poslije sječe. ${p.mjere ?? ""}`, { por: "j" }), prazanPar(),
       par(`Način izvlačenja šumskih drvnih sortimenata: ${p.izvlacenje ?? ""}`, { por: "j" }), prazanPar(),
-      par("_".repeat(84)), potpis,
+      par("_".repeat(76)), potpis,
       prazanPar(), par("Prilog: Projekat za izvođenje"), prazanPar(), mjesto,
     ]],
   };

@@ -1,11 +1,11 @@
 import {
   AlignmentType, BorderStyle, Document, Header, HeightRule, ImageRun, Packer, PageBreak, PageNumber, Paragraph, Table, TableCell,
-  TableLayoutType, TableRow, TextDirection, TextRun, VerticalAlign, WidthType, type ISectionOptions,
+  LineRuleType, TableLayoutType, TableRow, TextDirection, TextRun, VerticalAlign, WidthType, type ISectionOptions,
 } from "docx";
 import { A4, runs, zaglavljeTabela, type Blok, type Celija, type Dokument, type Par, type Tab, type Tekst } from "./blocks";
 
 const POR = { l: AlignmentType.LEFT, c: AlignmentType.CENTER, r: AlignmentType.RIGHT, j: AlignmentType.JUSTIFIED } as const;
-const OSNOVNI_PT = 10;
+const OSNOVNI_PT = 11;
 const crna = (stil: (typeof BorderStyle)[keyof typeof BorderStyle] = BorderStyle.SINGLE) => ({ style: stil, size: 4, color: "000000" });
 const nema = { style: BorderStyle.NIL, size: 0, color: "FFFFFF" };
 
@@ -22,9 +22,10 @@ function odlomak(p: Par): Paragraph {
 
 interface Kontekst { readonly logo: Uint8Array | null }
 
-function sadrzaj(c: Celija, pt: number, k: Kontekst): Paragraph[] {
+function sadrzaj(c: Celija, ptTabele: number, k: Kontekst): Paragraph[] {
+  const pt = c.pt ?? ptTabele;
   if (c.logo) {
-    return [new Paragraph({ children: k.logo ? [new ImageRun({ type: "png", data: k.logo, transformation: { width: 140, height: 33 } })] : [] })];
+    return [new Paragraph({ children: k.logo ? [new ImageRun({ type: "png", data: k.logo, transformation: { width: 165, height: 39 } })] : [] })];
   }
   const t = runs(c.t).map((r) => (c.b ? { ...r, b: true } : r));
   if (t.length === 1 && t[0]!.t === "{{stranica}}") {
@@ -38,6 +39,7 @@ function tabela(t: Tab, k: Kontekst): Table {
   const pt = t.pt ?? OSNOVNI_PT;
   let kolona = 0;
   const redovi = t.redovi.map((r, ri) => {
+    const vis = t.visine?.[ri] ?? t.visina;
     kolona = 0;
     const celije = r.map((c) => {
       const span = c.span ?? 1;
@@ -54,7 +56,7 @@ function tabela(t: Tab, k: Kontekst): Table {
         children: sadrzaj(c, pt, k),
       });
     });
-    return new TableRow({ children: celije, cantSplit: true, height: t.visina ? { value: t.visina, rule: HeightRule.ATLEAST } : undefined });
+    return new TableRow({ children: celije, cantSplit: true, height: vis ? { value: vis, rule: HeightRule.ATLEAST } : undefined });
   });
   return new Table({ indent: t.uvlaka ? { size: t.uvlaka, type: WidthType.DXA } : undefined, rows: redovi, columnWidths: [...t.sirine], layout: TableLayoutType.FIXED, width: { size: t.sirine.reduce((a, b) => a + b, 0), type: WidthType.DXA } });
 }
@@ -73,7 +75,7 @@ export function wordDokument(d: Dokument, logo: Uint8Array | null): Document {
     children: djeca,
   };
   return new Document({
-    styles: { default: { document: { run: { font: "Arial", size: OSNOVNI_PT * 2 }, paragraph: { spacing: { before: 0, after: 0, line: 240 } } } } },
+    styles: { default: { document: { run: { font: "Arial", size: OSNOVNI_PT * 2 }, paragraph: { spacing: { before: 0, after: 0, line: 240, lineRule: LineRuleType.AUTO } } } } },
     sections: [odjeljak],
   });
 }

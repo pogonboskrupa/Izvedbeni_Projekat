@@ -29,12 +29,14 @@ const toast = (msg: string): void => {
 };
 
 const lastSelection = (): string => { try { return localStorage.getItem(SEL) ?? ""; } catch { return ""; } };
+const TAB = "izvedbeni.tab";
+const lastTab = (): string => { try { return localStorage.getItem(TAB) ?? "0"; } catch { return "0"; } };
 const remember = (id: string): void => { try { localStorage.setItem(SEL, id); } catch { /* izbor se samo ne pamti */ } };
 
 function app(data: Elaborat, store: Store): void {
   const byId = new Map(data.odsjeci.map((o) => [odsjekId(o), o]));
   let current: Odsjek = byId.get(lastSelection()) ?? data.odsjeci.find((o) => o.gjBr === 10 && o.odjel === "80") ?? data.odsjeci[0]!;
-  let tab = 0;
+  let tab = Math.min(Number(lastTab()), TABS.length - 1);
 
   const gjSel = $<HTMLSelectElement>("gj"), odjelSel = $<HTMLSelectElement>("odjel"), odsjekSel = $<HTMLSelectElement>("odsjek");
   const povrsina = $<HTMLInputElement>("povrsina"), godine = $<HTMLSelectElement>("godine"), prirast = $<HTMLInputElement>("prirast");
@@ -87,8 +89,8 @@ function app(data: Elaborat, store: Store): void {
 
   const buttons = TABS.map(([naziv], i) => {
     const b = h("button", { type: "button", role: "tab" }, naziv);
-    b.onclick = () => { tab = i; buttons.forEach((x, j) => x.setAttribute("aria-selected", String(j === i))); renderView(); };
-    b.setAttribute("aria-selected", String(i === 0));
+    b.onclick = () => { tab = i; try { localStorage.setItem(TAB, String(i)); } catch { /* tab se samo ne pamti */ } buttons.forEach((x, j) => x.setAttribute("aria-selected", String(j === i))); renderView(); };
+    b.setAttribute("aria-selected", String(i === tab));
     return b;
   });
   $("tabs").append(...buttons);

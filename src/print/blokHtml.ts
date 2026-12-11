@@ -32,14 +32,16 @@ function celija(c: Celija): HTMLTableCellElement {
   td.style.textAlign = PORAVNANJE[c.por ?? "l"];
   if (c.bez) td.classList.add("bez");
   if (c.gore) td.style.verticalAlign = "top";
+  if (c.pt) td.style.fontSize = `${c.pt}pt`;
   return td;
 }
 
 function tabela(t: Tab): HTMLElement {
   const el = h("table", {}, h("colgroup", {}, ...t.sirine.map((w) => { const c = h("col"); c.style.width = pt(w); return c; })),
-    h("tbody", {}, ...t.redovi.map((r) => {
+    h("tbody", {}, ...t.redovi.map((r, i) => {
       const tr = h("tr", {}, ...r.map(celija));
-      if (t.visina) tr.style.height = pt(t.visina);
+      const vis = t.visine?.[i] ?? t.visina;
+      if (vis) tr.style.height = pt(vis);
       return tr;
     })));
   el.style.width = pt(t.sirine.reduce((a, b) => a + b, 0));

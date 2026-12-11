@@ -29,7 +29,7 @@ function tabelaOmjera(g: Grupa, z: OdjelZbir): Tab {
     [{ t: "RB", b: true, por: "c" }, { t: "ASORTIMAN", b: true, por: "c" }, { t: "KOLIČINA", b: true, por: "c" }, { t: "%", b: true, por: "c" },
       { t: "REALIZACIJA PRI SJEČI", b: true, por: "c" }, { t: "%", b: true, por: "c" }, { t: "RAZLIKA", b: true, por: "c" }],
     ...redovi,
-  ], { pt: 9.5, visina: 300 });
+  ], { pt: 10.5, visina: 290 });
 }
 
 // Redoslijed i nazivi sortimenata u tabeli prihoda, kao u uzorku.
@@ -76,7 +76,7 @@ function tabelaPrihoda(z: OdjelZbir, cj: Cjenovnik): Tab {
     [{ t: "", span: 6, bez: true }],
     [{ t: "UKUPNO ČETINARI I LIŠĆARI =", span: 5, por: "c", b: true }, { t: km(lis + ukupno.cet), por: "r", b: true }],
   ];
-  return tab([550, 550, 1800, 1000, 1200, 1500], redovi, { pt: 9.5, visina: 280 });
+  return tab([550, 550, 1800, 1000, 1200, 1500], redovi, { pt: 10.5, visina: 280 });
 }
 
 export const FAZE = ["Izrada projekata", "Rekonstr. trak. tlake", "Sječa i izrada", "Primicanje i privlačenje", "Izvoz animalom", "Dorada na stovarištu",
@@ -101,7 +101,7 @@ function tabelaTroskova(z: OdjelZbir, p: Polja): Tab {
     zbir("OSTALI REŽIJSKI TROŠKOVI =", rezija),
     [{ t: "", span: 6, bez: true }],
     zbir("UKUPNO =", ukupno + rezija),
-  ], { pt: 9.5, visina: 280 });
+  ], { pt: 10.5, visina: 280 });
 }
 
 export function omjerDokument(odjel: string, gj: string, z: OdjelZbir, cj: Cjenovnik, p: Polja): Dokument {

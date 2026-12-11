@@ -30,7 +30,7 @@ function tabelaMase(redovi: readonly Red[]): Tab {
     ...cet.map((v) => red(v)), suma("Suma četinari", zbirVrsta(cet)),
     ...lis.map((v) => red(v)), suma("Suma lišćara", zbirVrsta(lis)),
     suma("Suma svih vrsta", ukupno),
-  ], { pt: 10, isprekidano: true, visina: 290 });
+  ], { pt: 11, isprekidano: true, visina: 280 });
 }
 
 interface Redak { readonly naziv: string; readonly q: number; readonly ukupno?: boolean }
@@ -64,7 +64,7 @@ function tabelaSortimenata(z: OdjelZbir): Tab {
   return tab([2604, 1469, 879, 2642, 1466, 874], [
     [c("Vrsta sortimenta", { por: "c" }), c("Četinari", { por: "c" }), c("%", { por: "c" }), c("Vrsta sortimenta", { por: "c" }), c("Lišćari", { por: "c" }), c("%", { por: "c" })],
     ...lijevo.redovi.map((r, i) => [...celije(r, lijevo.doz), ...celije(desno.redovi[i]!, desno.doz)]),
-  ], { pt: 10, isprekidano: true, visina: 290 });
+  ], { pt: 11, isprekidano: true, visina: 280 });
 }
 
 const prazniRedovi = (p: Polja, prefiks: string, kolona: number, n: number): Celija[][] =>
@@ -72,13 +72,13 @@ const prazniRedovi = (p: Polja, prefiks: string, kolona: number, n: number): Cel
 
 const uslovi = (sirine: readonly number[], zaglavlje: readonly string[], p: Polja, prefiks: string): Tab =>
   tab(sirine, [zaglavlje.map((t, i) => c(t, { por: i === 0 || sirine.length === 3 ? "l" : "c" })), ...prazniRedovi(p, prefiks, sirine.length, 4)],
-    { pt: 10, isprekidano: true, visina: 300, uvlaka: 600 });
+    { pt: 11, isprekidano: true, visina: 300, uvlaka: 600 });
 
 export function zapisnikDokument(odjel: string, gj: string, redovi: readonly Red[], z: OdjelZbir, p: Polja): Dokument {
   const clanovi = [p.clan1, p.clan2, p.clan3].map((m) => (m ?? "").trim());
   const prisutan = (p.prisutan ?? "").trim();
   const tekst = (t: string, o: Parameters<typeof par>[1] = {}): Blok => par(t, o);
-  const zaglavljeBroja = tab([959, 2410], [[c("Broj:"), c(linija(p.broj ?? "", 20))], [c("Dana:"), c(linija(p.dana ?? "", 20))]], { bezOkvira: true, visina: 280 });
+  const zaglavljeBroja = tab([959, 2410], [[c("Broj:"), c(linija(p.broj ?? "", 15))], [c("Dana:"), c(linija(p.dana ?? "", 15))]], { bezOkvira: true, visina: 280 });
   const odluka = p.odluka?.trim() || "011-2726-1/24 od 1.10.2024. godine";
   const datum = (p.datumPregleda ?? "").trim();
   return {

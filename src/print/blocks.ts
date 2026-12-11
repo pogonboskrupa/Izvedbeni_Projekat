@@ -8,11 +8,11 @@ export interface Par {
 }
 export interface Celija {
   readonly t?: string | readonly Tekst[]; readonly span?: number; readonly redova?: number; readonly b?: boolean; readonly por?: Por;
-  readonly okomito?: boolean; readonly bez?: boolean; readonly logo?: boolean; readonly gore?: boolean;
+  readonly pt?: number; readonly okomito?: boolean; readonly bez?: boolean; readonly logo?: boolean; readonly gore?: boolean;
 }
 export interface Tab {
   readonly vrsta: "tab"; readonly sirine: readonly number[]; readonly redovi: readonly (readonly Celija[])[];
-  readonly pt?: number; readonly visina?: number; readonly uvlaka?: number; readonly isprekidano?: boolean; readonly bezOkvira?: boolean;
+  readonly pt?: number; readonly visina?: number; readonly visine?: readonly number[]; readonly uvlaka?: number; readonly isprekidano?: boolean; readonly bezOkvira?: boolean;
 }
 export type Blok = Par | Tab;
 export interface Dokument {
@@ -34,7 +34,7 @@ export const SIRINA_TEKSTA = A4.sirina - A4.desno - A4.lijevo;
 // Zaglavlje obrasca: logo, naziv obrasca, revizija, broj stranice i oznaka (kao u uzorcima).
 export const ZAGLAVLJE_SIRINE = [1980, 720, 3600, 720, 720, 555, 525, 1080] as const;
 export const zaglavljeTabela = (naziv: string, stranica: Tekst[] | null): Tab => tab(ZAGLAVLJE_SIRINE, [
-  [{ logo: true, span: 2 }, { t: "Obrazac", b: true, por: "c", span: 1 }, { t: "", span: 2 }, { t: "Revizija: 0", por: "c", span: 2 },
+  [{ logo: true, span: 2 }, { t: "Obrazac", b: true, por: "c", span: 1, pt: 14 }, { t: "", span: 2 }, { t: "Revizija: 0", por: "c", span: 2 },
     { t: stranica ?? "{{stranica}}", por: "c" }],
   [{ t: "" }, { t: naziv, por: "c", span: 3 }, { t: "Oznaka:", span: 4 }],
-], { pt: 9.5, visina: 720 });
+], { pt: 10, visine: [806, 402] });
