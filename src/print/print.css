@@ -1,9 +1,11 @@
 #print { display: none; }
-@page { margin: 13mm 10mm; }
+/* Margina 0 uklanja zaglavlje/podnožje koje preglednik sam dodaje (datum, naslov, link, broj stranice); razmak ide kroz padding. */
+@page { margin: 0; }
 @media print {
   body.printing { background: #fff; color: #000; }
   body.printing > :not(#print) { display: none !important; }
   body.printing #print { display: block; }
+  .strana { padding: 13mm 10mm; box-sizing: border-box; }
   .strana + .strana { break-before: page; }
   .strana table { width: 435pt; margin: 0 auto; table-layout: fixed; border-collapse: collapse; font: 7pt/1 Arial, Helvetica, sans-serif; color: #000; white-space: nowrap;  }
   .strana col.prva { width: 75pt; }
@@ -32,8 +34,8 @@
 .dok-str table.isprekidano tr + tr td { border-top: 0.5pt dotted #000; }
 .dok-str img.logo { width: 112pt; height: auto; display: block; }
 .dok-str .ok { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0 auto; white-space: nowrap; }
-@page dok { size: A4; margin: 10mm 10mm 18mm 25mm; }
+@page dok { size: A4; margin: 0; }
 @media print {
-  body.printing .dok-str { border: 0; padding: 0; width: auto; }
+  body.printing .dok-str { border: 0; padding: 10mm 10mm 18mm 25mm; width: auto; box-sizing: border-box; }
   .dok-str + .dok-str { break-before: page; }
 }
