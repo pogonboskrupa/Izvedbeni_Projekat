@@ -26,7 +26,7 @@ export function parseState(x: unknown): OdsjekState {
     }));
   }
   return {
-    povrsina: broj(m.povrsina), godine: Math.min(30, Math.round(broj(m.godine) ?? d.godine)),
+    povrsina: ((p) => (p !== null && p > 0 ? p : null))(broj(m.povrsina)), godine: Math.min(30, Math.round(broj(m.godine) ?? d.godine)),
     prirastZaSve: typeof m.prirastZaSve === "boolean" ? m.prirastZaSve : d.prirastZaSve,
     doznaka: poVrstama(m.doznaka), stabla: poVrstama(m.stabla), omjer, updatedAt: broj(m.updatedAt) ?? 0,
     izvor: m.izvor === "rucno" ? "rucno" : "elaborat", rucno: { v: poVrstama(obj(m.rucno).v), n: poVrstama(obj(m.rucno).n) },

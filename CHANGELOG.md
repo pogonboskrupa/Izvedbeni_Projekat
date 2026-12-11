@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.4.2
+- Ispravke: troškovi u omjeru čitaju brojeve kao ostala polja (npr. 12.5 više nije 125); površina 0 u sigurnosnoj kopiji se ignoriše; tekstualni dio ne dijeli nulom.
+
 ## 1.4.1
 - Postavke: sekcija Sistemi gazdovanja (opis tehnike, princip doznake), vezana za gazdinsku klasu i ispisana u Tekstualnom dijelu. Sigurnosna kopija više ne skraćuje duge tekstove.
 

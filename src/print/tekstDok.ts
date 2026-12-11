@@ -194,7 +194,7 @@ const gkTekst = (u: TekstUlaz): string => u.odsjeci.map((o) => `${p2(o.odsjek)}-
 const doznakaTekst = (u: TekstUlaz, o: OdsjekTekst): string => {
   const uk = ukupno(o), maks = o.razredi.reduce((bi, x, i) => (x > (o.razredi[bi] ?? 0) ? i : bi), 0);
   const razred = maks === 5 ? "preko 80 cm" : `${RAZREDI[maks]} cm`;
-  return `U odjelu ${u.odjel}, odsjek ${p2(o.odsjek)}  ukupno je doznačeno  ${o.stabla} stabala, ukupne drvne mase ${pr(uk, 2, false)} m3. Najviše je doznačeno drvne mase u debljinskoj  klasi; ${razred},  po hektaru je doznačeno ${Math.round(o.stabla / o.povrsina)} stabala, odnosno ${pr(uk / o.povrsina, 2, false)}m3/ha. `;
+  return `U odjelu ${u.odjel}, odsjek ${p2(o.odsjek)}  ukupno je doznačeno  ${o.stabla} stabala, ukupne drvne mase ${pr(uk, 2, false)} m3. Najviše je doznačeno drvne mase u debljinskoj  klasi; ${razred},  po hektaru je doznačeno ${o.povrsina > 0 ? Math.round(o.stabla / o.povrsina) : 0} stabala, odnosno ${pr(o.povrsina > 0 ? uk / o.povrsina : 0, 2, false)}m3/ha. `;
 };
 
 const intenzitetTekst = (o: OdsjekTekst, ind: number, p: Record<string, string>): string => {
@@ -250,7 +250,7 @@ export function napraviTekst(s: Sablon, u: TekstUlaz): Uint8Array {
     ed.set(a, (x) => cijeliPar(x, doznakaTekst(u, o)));
     const celije = [...o.razredi, uk];
     celije.forEach((v, k) => ed.set(a + 21 + k, (x) => cijeliPar(x, n(v))));
-    ed.set(a + 28, (x) => cijeliPar(x, n(uk / o.povrsina)));
+    ed.set(a + 28, (x) => cijeliPar(x, n(o.povrsina > 0 ? uk / o.povrsina : 0)));
     celije.forEach((v, k) => ed.set(a + 30 + k, (x) => cijeliPar(x, `${uk > 0 ? Math.round((v / uk) * 100) : 0}%`)));
     ed.set(b.b, (x) => cijeliPar(x, intenzitetTekst(o, ind, p)));
     let izlaz = "";

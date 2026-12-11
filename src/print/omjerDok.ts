@@ -1,4 +1,5 @@
 // Dokument "Kvalitetni omjer sortimenata" za odjel, po uzorku omjer.docx: omjer po grupama, formiranje prihoda, rekapitulacija troškova.
+import { parseBroj } from "../parse";
 import { SORTIMENTI, cijenaKljuc, type Kategorija } from "../calc/omjer";
 import type { OdjelZbir } from "../calc/odjel";
 import { GRUPE, type Cjenovnik, type Grupa } from "../types";
@@ -84,10 +85,10 @@ export const FAZE = ["Izrada projekata", "Rekonstr. trak. tlake", "Sječa i izra
 
 function tabelaTroskova(z: OdjelZbir, p: Polja): Tab {
   const panj = z.omjer.grupe.reduce((a, g) => a + g.naPanju, 0);
-  const iznosi = [...FAZE.map((_, i) => Number(p[`tr${i + 1}`]?.replace(/\./g, "").replace(",", ".")) || 0), panj * 0.05, panj * 0.04];
+  const iznosi = [...FAZE.map((_, i) => parseBroj(p[`tr${i + 1}`] ?? "") ?? 0), panj * 0.05, panj * 0.04];
   const nazivi = [...FAZE, "Po članu 67. ZOŠ (5%)", "Po članu 67. ZOŠ (4%)"];
   const ukupno = iznosi.reduce((a, b) => a + b, 0);
-  const rezija = Number(p.rezija?.replace(/\./g, "").replace(",", ".")) || 0;
+  const rezija = parseBroj(p.rezija ?? "") ?? 0;
   const zbir = (naslov: string, v: number): Celija[] => [{ t: naslov, span: 4, por: "r", b: true }, { t: km(v), por: "r", b: true }, { t: "" }];
   return tab([500, 2600, 900, 1500, 1300, 1000], [
     [{ t: "REKAPITULACIJA TROŠKOVA", span: 6, por: "c", b: true }],
