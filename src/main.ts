@@ -152,8 +152,23 @@ function uvod(): void {
   };
 }
 
+// Elaborat objavljen uz aplikaciju; ako ga nema ili je neispravan, ide se na ručno učitani.
+async function objavljeniElaborat(): Promise<string | null> {
+  try {
+    const r = await fetch("elaborat.json", { cache: "no-cache" });
+    if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return null;
+    const text = await r.text();
+    parseElaborat(text);
+    return text;
+  } catch {
+    return null;
+  }
+}
+
 async function start(): Promise<void> {
   uvod();
+  const objavljen = await objavljeniElaborat();
+  if (objavljen) return pokreni(objavljen);
   try {
     const text = await citajElaborat();
     if (text) return pokreni(text);

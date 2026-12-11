@@ -3,6 +3,7 @@ dist/
 .test-build/
 # podaci preduzeća ne smiju u javni repo
 elaborat*.json
+!/data/elaborat.json
 cijene*.json
 *.xlsx
 *.xls

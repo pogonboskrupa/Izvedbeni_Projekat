@@ -2,7 +2,7 @@
 
 Web aplikacija za taksacione podatke i omjer sortimenata po odsjecima, sa štampom po obrascu.
 
-**Repo je javan: podaci elaborata, cijene i projekti ne smiju se commitati.** Aplikacija ih učitava iz lokalnog fajla `elaborat.json` koji ostaje u pregledniku (IndexedDB); unos se čuva u localStorage.
+**Repo je javan.** Ako postoji `data/elaborat.json`, build ga objavljuje uz aplikaciju i učitava se automatski (javno dostupan!). Inače se `elaborat.json` bira ručno i ostaje u pregledniku (IndexedDB). Cijene, projekti i ostali fajlovi ne smiju se commitati; unos se čuva u localStorage.
 
 ## Korištenje
 1. Otvori aplikaciju i izaberi `elaborat.json` (samo prvi put).
