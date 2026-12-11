@@ -1,0 +1,24 @@
+#print { display: none; }
+@page { margin: 13mm 10mm; }
+@media print {
+  body.printing { background: #fff; color: #000; }
+  body.printing > :not(#print) { display: none !important; }
+  body.printing #print { display: block; }
+  .strana + .strana { break-before: page; }
+  .strana table { width: 435pt; margin: 0 auto; table-layout: fixed; border-collapse: collapse; font: 7pt/1 Arial, Helvetica, sans-serif; color: #000; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .strana col.prva { width: 75pt; }
+  .strana col.ostale { width: 45pt; }
+  .strana tr { height: 10.2pt; }
+  .strana td { border: 0.5pt solid #000; padding: 0 2pt; text-align: left; overflow: visible; }
+  .strana td.b { font-weight: 700; }
+  .strana td.c { text-align: center; }
+  .strana td.r { text-align: right; }
+  .strana td.suma { background: #c4d79b; }
+  .strana td.svijetla { background: #ebf1de; }
+  .strana td.tamnija { background: #d8e4bc; }
+  .strana td.siva { border-color: #d9d9d9; }
+  .strana td.bez { border: 0; }
+  .strana td.naslov { border: 0; border-top: 0.5pt solid #000; }
+  .strana td.nt { border-top: 0; }
+  .strana td.nb { border-bottom: 0; }
+}

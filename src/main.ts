@@ -1,0 +1,166 @@
+import { preuzmi } from "./download";
+import { citajElaborat, spremiElaborat } from "./elaboratDb";
+import { createStore, type Store } from "./store";
+import { defaultState, odsjekId, type Elaborat, type Odsjek } from "./types";
+import { parseBroj } from "./parse";
+import { parseBackup, parseElaborat } from "./validate";
+import { cijeneView } from "./ui/cijeneView";
+import type { Ctx } from "./ui/context";
+import { fmt, h } from "./ui/dom";
+import { omjerView } from "./ui/omjerView";
+import { recapView } from "./ui/recapView";
+import { taksacijaView } from "./ui/taksacijaView";
+
+const TABS = [["Taksacija", taksacijaView], ["Omjer sortimenata", omjerView], ["Odjel", recapView], ["Cjenovnik", cijeneView]] as const;
+const SEL = "izvedbeni.izbor";
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+let toastTimer: ReturnType<typeof setTimeout>;
+const toast = (msg: string): void => {
+  const el = $("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
+};
+
+const lastSelection = (): string => { try { return localStorage.getItem(SEL) ?? ""; } catch { return ""; } };
+const remember = (id: string): void => { try { localStorage.setItem(SEL, id); } catch { /* izbor se samo ne pamti */ } };
+
+function app(data: Elaborat, store: Store): void {
+  const byId = new Map(data.odsjeci.map((o) => [odsjekId(o), o]));
+  let current: Odsjek = byId.get(lastSelection()) ?? data.odsjeci.find((o) => o.gjBr === 10 && o.odjel === "80") ?? data.odsjeci[0]!;
+  let tab = 0;
+
+  const gjSel = $<HTMLSelectElement>("gj"), odjelSel = $<HTMLSelectElement>("odjel"), odsjekSel = $<HTMLSelectElement>("odsjek");
+  const povrsina = $<HTMLInputElement>("povrsina"), godine = $<HTMLSelectElement>("godine"), prirast = $<HTMLInputElement>("prirast");
+  godine.append(...Array.from({ length: 21 }, (_, i) => h("option", { value: String(i) }, String(i))));
+  gjSel.append(...[...new Map(data.odsjeci.map((o) => [o.gjBr, o.gj]))].sort((a, b) => a[0] - b[0])
+    .map(([br, naziv]) => h("option", { value: String(br) }, `${br} ${naziv}`)));
+
+  const uGj = (gj: number): Odsjek[] => data.odsjeci.filter((o) => o.gjBr === gj)
+    .sort((a, b) => a.odjel.localeCompare(b.odjel, "bs", { numeric: true }) || a.odsjek - b.odsjek);
+
+  const renderView = (): void => {
+    const ctx: Ctx = { data, store, odsjek: current, toast, rerender: render };
+    try {
+      $("view").replaceChildren(TABS[tab]![1](ctx));
+    } catch (e) {
+      $("view").replaceChildren(h("p", { className: "note" }, `Prikaz nije uspio: ${e instanceof Error ? e.message : String(e)}`));
+    }
+  };
+  const render = (): void => {
+    const lista = uGj(current.gjBr), s = store.get(odsjekId(current));
+    gjSel.value = String(current.gjBr);
+    odjelSel.replaceChildren(...[...new Set(lista.map((o) => o.odjel))].map((v) => h("option", { value: v }, v)));
+    odjelSel.value = current.odjel;
+    odsjekSel.replaceChildren(...lista.filter((o) => o.odjel === current.odjel)
+      .map((o) => h("option", { value: odsjekId(o) }, `${o.odsjek} (${fmt(o.povrsina, 1)} ha)`)));
+    odsjekSel.value = odsjekId(current);
+    povrsina.value = fmt(s.povrsina ?? current.povrsina);
+    godine.value = String(s.godine);
+    prirast.checked = s.prirastZaSve;
+    $("gk").textContent = `GK ${current.gk} · sklop ${current.sklop ?? "–"} % · površina u elaboratu ${fmt(current.povrsina, 1)} ha`;
+    remember(odsjekId(current));
+    renderView();
+  };
+  const select = (o: Odsjek | undefined): void => { if (o) { current = o; render(); } };
+  const update = (patch: Partial<ReturnType<typeof defaultState>>): void => {
+    store.set(odsjekId(current), { ...store.get(odsjekId(current)), ...patch });
+    render();
+  };
+
+  gjSel.onchange = () => select(uGj(Number(gjSel.value))[0]);
+  odjelSel.onchange = () => select(uGj(current.gjBr).find((o) => o.odjel === odjelSel.value));
+  odsjekSel.onchange = () => select(byId.get(odsjekSel.value));
+  godine.onchange = () => update({ godine: Number(godine.value) });
+  prirast.onchange = () => update({ prirastZaSve: prirast.checked });
+  povrsina.onchange = () => {
+    const v = parseBroj(povrsina.value);
+    if (v === null) return toast("Površina mora biti broj.");
+    update({ povrsina: v === 0 || Math.abs(v - current.povrsina) < 0.001 ? null : v });
+  };
+
+  const buttons = TABS.map(([naziv], i) => {
+    const b = h("button", { type: "button", role: "tab" }, naziv);
+    b.onclick = () => { tab = i; buttons.forEach((x, j) => x.setAttribute("aria-selected", String(j === i))); renderView(); };
+    b.setAttribute("aria-selected", String(i === 0));
+    return b;
+  });
+  $("tabs").append(...buttons);
+
+  const ocisti = $<HTMLButtonElement>("ocisti");
+  ocisti.onclick = () => {
+    if (ocisti.dataset.potvrda !== current.gj + odsjekId(current)) {
+      ocisti.dataset.potvrda = current.gj + odsjekId(current);
+      ocisti.textContent = "Klikni još jednom za brisanje";
+      setTimeout(() => { delete ocisti.dataset.potvrda; ocisti.textContent = "Obriši unos odsjeka"; }, 4000);
+      return;
+    }
+    delete ocisti.dataset.potvrda;
+    ocisti.textContent = "Obriši unos odsjeka";
+    store.set(odsjekId(current), defaultState());
+    render();
+  };
+
+  const kopija = $<HTMLButtonElement>("kopija");
+  kopija.onclick = () => preuzmi("izvedbeni-projekti-kopija.json", new Blob([store.backup()], { type: "application/json" }));
+  const fajl = $<HTMLInputElement>("fajl");
+  fajl.onchange = async () => {
+    const f = fajl.files?.[0];
+    if (!f) return;
+    try {
+      if (f.size > 2_000_000) throw new Error("Fajl je prevelik.");
+      const { projekti, cjenovnik } = parseBackup(await f.text());
+      store.restore(projekti, cjenovnik);
+      toast(`Učitano odsjeka: ${Object.keys(projekti).length}.`);
+      render();
+    } catch (e) {
+      toast(`Kopija nije učitana: ${e instanceof Error ? e.message : "neispravan fajl"}`);
+    } finally {
+      fajl.value = "";
+    }
+  };
+
+  $("uvod").hidden = true;
+  $("app").hidden = false;
+  render();
+}
+
+const pokreni = (text: string): void => {
+  const data = parseElaborat(text);
+  app(data, createStore(data.cjenovnik, (m) => { $("status").textContent = m; }));
+};
+const poruka = (e: unknown): string => (e instanceof Error ? e.message : "nepoznata greška");
+
+function uvod(): void {
+  const izbor = $<HTMLInputElement>("elaborat");
+  $("zamijeni").onclick = () => izbor.click();
+  izbor.onchange = async () => {
+    const f = izbor.files?.[0];
+    if (!f) return;
+    try {
+      if (f.size > 10_000_000) throw new Error("Fajl je prevelik.");
+      const text = await f.text();
+      parseElaborat(text);
+      await spremiElaborat(text);
+      location.reload();
+    } catch (e) {
+      toast(`Elaborat nije učitan: ${poruka(e)}`);
+      izbor.value = "";
+    }
+  };
+}
+
+async function start(): Promise<void> {
+  uvod();
+  try {
+    const text = await citajElaborat();
+    if (text) return pokreni(text);
+  } catch (e) {
+    toast(`Spremljeni elaborat se ne može pročitati: ${poruka(e)}`);
+  }
+  $("uvod").hidden = false;
+  $("status").textContent = "";
+}
+void start();

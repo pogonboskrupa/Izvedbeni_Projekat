@@ -1,0 +1,26 @@
+import { izracunaj, type Taksacija } from "../calc/taksacija";
+import type { Store } from "../store";
+import type { Elaborat, Odsjek, OdsjekState } from "../types";
+import { odsjekId } from "../types";
+
+export interface Ctx {
+  readonly data: Elaborat;
+  readonly store: Store;
+  readonly odsjek: Odsjek;
+  readonly toast: (msg: string) => void;
+  readonly rerender: () => void;
+}
+
+export const taksacijaZa = (data: Elaborat, o: Odsjek, s: OdsjekState): Taksacija =>
+  izracunaj(o, s, data.prirast[`${o.gjBr}|${o.gk}`], data.normale[String(o.gk)]);
+
+export const stanje = (ctx: Ctx): OdsjekState => ctx.store.get(odsjekId(ctx.odsjek));
+export const izmijeni = (ctx: Ctx, f: (s: OdsjekState) => OdsjekState): void =>
+  ctx.store.set(odsjekId(ctx.odsjek), f(stanje(ctx)));
+
+export const upozorenja = (list: readonly string[]): HTMLElement => {
+  const box = document.createElement("ul");
+  box.className = list.length ? "warn" : "warn ok";
+  for (const msg of list.length ? list : ["Kontrole su prošle."]) box.appendChild(document.createElement("li")).textContent = msg;
+  return box;
+};

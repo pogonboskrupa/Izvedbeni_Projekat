@@ -1,0 +1,109 @@
+import { intenzitet, kolona, poGrupi, type Red, type Taksacija } from "../calc/taksacija";
+import { SVE_VRSTE, jeCetinar, nule, zbir, zbirRedova } from "../calc/vals";
+import { KLASE, type PoVrstama, type Vals } from "../types";
+import { izmijeni, stanje, taksacijaZa, upozorenja, type Ctx } from "./context";
+import { fmt, h, pct } from "./dom";
+import { grid } from "./grid";
+import { tabela, type Row } from "./table";
+import { stampa } from "./stampa";
+
+type Key = Exclude<keyof Red, "vrsta">;
+const cells = (v: Vals, cols: readonly number[]): number[] => [...cols.map((i) => v[i] ?? 0), zbir(v)];
+const glave = (prva: string, cols: readonly number[]): string[] => [prva, ...cols.map((i) => KLASE[i]!), "Ukupno"];
+
+function poKlasama(naslov: string, t: Taksacija, key: Key, cols: readonly number[], dec = 2): HTMLElement {
+  const rows: Row[] = [];
+  for (const [naziv, cet] of [["Četinari", true], ["Lišćari", false]] as const) {
+    const grupa = poGrupi(t.redovi, cet);
+    if (!grupa.length) continue;
+    rows.push(...grupa.map((r): Row => ({ label: r.vrsta, cells: cells(r[key], cols) })));
+    rows.push({ label: naziv, cells: cells(kolona(grupa, key), cols), kind: "sum" });
+  }
+  rows.push({ label: "UKUPNO", cells: cells(kolona(t.redovi, key), cols), kind: "total" });
+  return tabela(naslov, glave("Vrsta drveća", cols), rows, dec);
+}
+
+function tabelaIntenziteta(t: Taksacija, cols: readonly number[]): HTMLElement {
+  const red = (label: string, redovi: readonly Red[], kind?: Row["kind"]): Row => {
+    const b = kolona(redovi, "b"), c = kolona(redovi, "c");
+    return { label, kind, cells: [...cols.map((i) => pct(b[i]! > 0 ? (c[i]! / b[i]!) * 100 : null)), pct(intenzitet(redovi))] };
+  };
+  return tabela("Intenzitet sječe (doznaka / stanje pred sječu)", glave("Vrsta drveća", cols), [
+    ...t.redovi.map((r) => red(r.vrsta, [r])),
+    red("Četinari", poGrupi(t.redovi, true), "sum"), red("Lišćari", poGrupi(t.redovi, false), "sum"), red("UKUPNO", t.redovi, "total"),
+  ]);
+}
+
+function normale(t: Taksacija, gk: number, cols: readonly number[]): HTMLElement {
+  if (!t.normale) return h("p", { className: "note" }, `Normalne zalihe: nema podatka po debljinskim klasama za GK ${gk}.`);
+  const rows: Row[] = Object.entries(t.normale).map(([v, vals]) => ({ label: v, cells: cells(vals, cols) }));
+  const ukupno = zbirRedova(Object.values(t.normale));
+  rows.push({ label: "Normalna zaliha ukupno", cells: cells(ukupno, cols), kind: "sum" });
+  rows.push({ label: "Stanje poslije sječe", cells: cells(kolona(t.redovi, "d"), cols), kind: "sum" });
+  rows.push({ label: "Razlika (poslije − normala)", cells: cells(kolona(t.redovi, "d").map((x, i) => x - ukupno[i]!), cols), kind: "total" });
+  return tabela("e) Normalna zaliha na površini odsjeka (m³)", glave("Vrsta drveća", cols), rows);
+}
+
+function sazetak(t: Taksacija): HTMLElement {
+  const m = (k: Key): string => fmt(zbir(kolona(t.redovi, k)));
+  const stat = (label: string, value: string, sub: string, bad = false): HTMLElement =>
+    h("div", { className: bad ? "stat bad" : "stat" }, h("span", {}, label), h("strong", {}, value), h("small", {}, sub));
+  const int = (label: string, cet: boolean, max: number | undefined): HTMLElement => {
+    const i = intenzitet(poGrupi(t.redovi, cet));
+    return stat(label, pct(i), max === undefined ? "dozvoljeni: nema podatka" : `dozvoljeni ${fmt(max, 1)} %`, i !== null && max !== undefined && i > max);
+  };
+  return h("div", { className: "stats" },
+    stat("a) U doba uređivanja", m("a"), "m³"), stat("b) Pred sječu", m("b"), "m³"),
+    stat("c) Doznaka", m("c"), "m³"), stat("d) Poslije sječe", m("d"), "m³"),
+    int("Intenzitet četinari", true, t.dozvoljeni.Č), int("Intenzitet lišćari", false, t.dozvoljeni.L));
+}
+
+export function taksacijaView(ctx: Ctx): HTMLElement {
+  const { odsjek: o } = ctx;
+  const calc = (): Taksacija => taksacijaZa(ctx.data, o, stanje(ctx));
+  const pocetak = calc();
+  const vrste = pocetak.redovi.map((r) => r.vrsta);
+  const imaPrvu = pocetak.redovi.some((r) => [r.a, r.b, r.c, r.nA, r.nDoz].some((v) => (v[0] ?? 0) !== 0));
+  const cols = KLASE.map((_, i) => i).filter((i) => i > 0 || imaPrvu);
+
+  const gore = h("div", { className: "stack" }), sredina = h("div", { className: "stack" }), dolje = h("div", { className: "stack" });
+  const refresh = (): void => {
+    const t = calc();
+    gore.replaceChildren(sazetak(t), upozorenja(t.upozorenja),
+      poKlasama("a) Stanje u doba uređivanja (m³)", t, "a", cols),
+      poKlasama(`b) Stanje pred sječu: a + prirast × ${stanje(ctx).godine} god. (m³)`, t, "b", cols));
+    sredina.replaceChildren(poKlasama("d) Stanje poslije sječe: b − c (m³)", t, "d", cols), tabelaIntenziteta(t, cols),
+      normale(t, o.gk, cols), poKlasama("Broj stabala u doba uređivanja", t, "nA", cols, 0));
+    dolje.replaceChildren(poKlasama("Broj stabala poslije sječe", t, "nOst", cols, 0));
+  };
+
+  const unos = (naslov: string, polje: "doznaka" | "stabla", id: string): HTMLElement => h("section", { className: "block entry" },
+    h("div", { className: "blockhead" }, h("h3", {}, naslov), h("small", {}, "Upiši ili zalijepi blok iz Excela")),
+    grid({
+      id, kutak: "Vrsta drveća", redovi: vrste, kolone: cols.map((i) => KLASE[i]!), onError: ctx.toast,
+      get: (r, c) => stanje(ctx)[polje][vrste[r]!]?.[cols[c]!] ?? 0,
+      set: (changes) => {
+        izmijeni(ctx, (s) => ({
+          ...s,
+          [polje]: changes.reduce<PoVrstama>((m, ch) => {
+            const v = vrste[ch.r]!, i = cols[ch.c]!;
+            return { ...m, [v]: (m[v] ?? nule()).map((x, j) => (j === i ? ch.v : x)) };
+          }, s[polje]),
+        }));
+        refresh();
+      },
+    }));
+
+  const dodaj = h("select", { id: "dodaj-vrstu" }, h("option", { value: "" }, "Dodaj vrstu…"),
+    ...SVE_VRSTE.filter((v) => !vrste.includes(v)).map((v) => h("option", { value: v }, `${v}${jeCetinar(v) ? " (četinar)" : ""}`)));
+  dodaj.onchange = () => {
+    if (!dodaj.value) return;
+    izmijeni(ctx, (s) => ({ ...s, doznaka: { ...s.doznaka, [dodaj.value]: nule() } }));
+    ctx.rerender();
+  };
+
+  refresh();
+  return h("div", { className: "stack" }, stampa(ctx), gore,
+    unos("c) Doznačena drvna masa (m³)", "doznaka", "doz"), dodaj, sredina,
+    unos("Doznačena stabla (kom)", "stabla", "stb"), dolje);
+}

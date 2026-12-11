@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.test-build/
+# podaci preduzeća ne smiju u javni repo
+elaborat*.json
+cijene*.json
+*.xlsx
+*.xls
+*.rtf
+*.pdf
+*kopija*.json

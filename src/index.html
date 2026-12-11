@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<title>Izvedbeni projekat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="print.css">
+<style>
+/* Raspored: izbor odsjeka gore, kartice, pa tabele jedna ispod druge kao u projektu */
+:root{--bg:#f3f5f4;--surface:#fff;--ink:#17211d;--muted:#5c6b65;--line:#d6dedb;--accent:#1f6b52;--tint:#e7f0ec;--entry:#fdf8e6;--bad:#b3261e;--badbg:#fdeceb;--body:system-ui,sans-serif;--head:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101513;--surface:#171e1b;--ink:#e4ebe8;--muted:#93a39c;--line:#2c3833;--accent:#6fc3a2;--tint:#1d2c26;--entry:#26241a;--bad:#ff8f86;--badbg:#3a1d1b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101513;--surface:#171e1b;--ink:#e4ebe8;--muted:#93a39c;--line:#2c3833;--accent:#6fc3a2;--tint:#1d2c26;--entry:#26241a;--bad:#ff8f86;--badbg:#3a1d1b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body)}[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}h1{font-size:22px}h3{font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+input,select,button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ghost{font-size:13px;color:var(--accent);padding:3px 10px}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right}th:first-child{text-align:left}thead th{font:600 13px var(--head);color:var(--muted)}
+tbody th{font-weight:400;position:sticky;left:0;background:var(--surface)}
+tr.sum>*{background:var(--tint);font-weight:500}tr.total>*{background:var(--tint);font-weight:600;border-top:2px solid var(--accent)}
+td.zero{color:var(--muted);opacity:.55}td.neg{background:var(--badbg);color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}header small,.note,.blockhead small,summary small{color:var(--muted)}
+.picker{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.picker label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.picker select,.picker input[type=text]{color:var(--ink);font-size:14px}
+.picker label.check{flex-direction:row;align-items:center;gap:6px;padding-bottom:7px}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font:600 15px var(--head);color:var(--muted)}nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column}.stat span,.stat small{font-size:12px;color:var(--muted)}.stat strong{font:600 22px var(--head);font-variant-numeric:tabular-nums}.stat.bad{border-color:var(--bad);background:var(--badbg)}
+.warn{margin:0;padding:8px 12px 8px 28px;border-radius:8px;background:var(--badbg);color:var(--bad);max-height:170px;overflow:auto}.warn.ok{background:var(--tint);color:var(--accent)}
+.blockhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.entry{border-color:var(--accent)}.unos td input{width:84px;text-align:right;background:var(--entry)}input.bad{border-color:var(--bad);background:var(--badbg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:12px;align-items:start}.omjer td input{width:90px}.omjer th{white-space:normal}
+summary{cursor:pointer;display:flex;gap:10px;align-items:baseline}summary h3{display:inline}details>button{margin:8px 0}
+footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:13px}
+.stampa{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;max-width:90vw}
+</style>
+<header><h1>Izvedbeni projekat</h1><small id="status" role="status">Učitavam…</small></header>
+<section id="uvod" class="block stack" hidden>
+  <h3>Učitaj elaborat</h3>
+  <p class="note">Izaberi fajl elaborat.json. Ostaje u ovom pregledniku i ne šalje se na internet.</p>
+  <label>Fajl s elaboratom <input type="file" id="elaborat" accept="application/json,.json"></label>
+</section>
+<div id="app" class="stack" hidden>
+  <div class="picker">
+    <label>Gospodarska jedinica<select id="gj"></select></label>
+    <label>Odjel<select id="odjel"></select></label>
+    <label>Odsjek<select id="odsjek"></select></label>
+    <label>Površina (ha)<input type="text" id="povrsina" inputmode="decimal" size="8"></label>
+    <label>Godina od uređivanja<select id="godine"></select></label>
+    <label class="check"><input type="checkbox" id="prirast">Prirast i za vrste bez zalihe</label>
+  </div>
+  <small id="gk" class="note"></small>
+  <nav id="tabs" role="tablist"></nav>
+  <div id="view" class="stack"></div>
+  <footer>
+    <button type="button" class="ghost" id="kopija">Preuzmi kopiju unosa</button>
+    <label>Učitaj kopiju <input type="file" id="fajl" accept="application/json,.json"></label>
+    <button type="button" class="ghost" id="ocisti">Obriši unos odsjeka</button>
+    <button type="button" class="ghost" id="zamijeni">Zamijeni elaborat</button>
+  </footer>
+</div>
+</main>
+<div id="toast" role="alert" hidden></div>
+<div id="print"></div>
+<script src="app.js"></script>
+</body>
+</html>

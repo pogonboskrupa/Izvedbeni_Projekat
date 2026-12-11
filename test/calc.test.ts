@@ -1,0 +1,75 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { izracunaj, doznakaPoGrupi, intenzitet } from "../src/calc/taksacija";
+import { izracunajOmjer } from "../src/calc/omjer";
+import { parseBroj } from "../src/parse";
+import { parseBackup, parseElaborat } from "../src/validate";
+import { defaultState } from "../src/types";
+import { cjenovnik, elaborat, odsjek } from "./fixture";
+
+const blizu = (a: number, b: number, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
+const prirast = elaborat.prirast["1|1116"]!;
+
+test("stanje pred sječu = a + prirast × godine × površina", () => {
+  const t = izracunaj(odsjek, defaultState(), prirast, undefined);
+  const bukva = t.redovi.find((r) => r.vrsta === "BUKVA")!;
+  blizu(bukva.a[2]!, 200);
+  blizu(bukva.b[2]!, 245);
+  blizu(t.redovi.find((r) => r.vrsta === "JELA")!.b[2]!, 9);
+});
+
+test("prirast se može isključiti za vrste bez zalihe", () => {
+  const t = izracunaj(odsjek, { ...defaultState(), prirastZaSve: false }, prirast, undefined);
+  assert.equal(t.redovi.some((r) => r.vrsta === "JELA"), false);
+});
+
+test("doznaka veća od zalihe ostaje negativna i prijavljuje se", () => {
+  const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 0, 0, 0, 0, 48] }, stabla: { BUKVA: [0, 2000, 0, 0, 0, 0, 0] } };
+  const t = izracunaj(odsjek, s, prirast, undefined);
+  blizu(t.redovi.find((r) => r.vrsta === "BUKVA")!.d[6]!, -48);
+  assert.equal(t.upozorenja.length, 2);
+});
+
+test("dozvoljeni intenzitet i grupe doznake", () => {
+  const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 100, 0, 0, 0, 0] } };
+  const t = izracunaj(odsjek, s, prirast, { vrste: { BUKVA: [0, 1, 0, 0, 0, 0, 0] }, intenzitet: { L: 18.8 } });
+  blizu(intenzitet(t.redovi.filter((r) => r.vrsta === "BUKVA"))!, (100 / 245) * 100);
+  assert.match(t.upozorenja.join(), /prelazi dozvoljenih/);
+  blizu(t.normale!.BUKVA![1]!, 10);
+  assert.deepEqual(doznakaPoGrupi(t.redovi), { cet: 0, buk: 100, plem: 0 });
+});
+
+test("omjer: otpadak, prihod, osnovica na panju i kontrole", () => {
+  const unos = { cet: { pt2: 2, pt3: 3 }, buk: { obl: 1 }, plem: { pt1: 20 } };
+  const o = izracunajOmjer(unos, { cet: 10, buk: 5, plem: 10 }, cjenovnik);
+  const [cet] = o.grupe;
+  blizu(cet!.otpadak, 5);
+  blizu(cet!.prihod, 440);
+  blizu(cet!.naPanju, 240);
+  assert.match(o.upozorenja.join(), /Ostala oblovina: nema cijene/);
+  assert.match(o.upozorenja.join(), /veći od doznake/);
+});
+
+test("parsiranje brojeva", () => {
+  assert.equal(parseBroj("1.234,56"), 1234.56);
+  assert.equal(parseBroj("12.5"), 12.5);
+  assert.equal(parseBroj("1.234"), 1234);
+  assert.equal(parseBroj("0.125"), 0.125);
+  assert.equal(parseBroj(""), 0);
+  assert.equal(parseBroj("-5"), null);
+  assert.equal(parseBroj("abc"), null);
+});
+
+test("uvoz odbacuje nepoznate ključeve i neispravne vrijednosti", () => {
+  const r = parseBackup(JSON.stringify({ version: 1, projekti: { "1_1_1_10": { doznaka: { BUKVA: [1, -5, "x"], "<img>": [1] }, godine: 999 }, "__proto__x": {} } }));
+  assert.deepEqual(Object.keys(r.projekti), ["1_1_1_10"]);
+  assert.deepEqual(r.projekti["1_1_1_10"]!.doznaka, { BUKVA: [1, 0, 0, 0, 0, 0, 0] });
+  assert.equal(r.projekti["1_1_1_10"]!.godine, 30);
+  assert.throws(() => parseBackup("{}"));
+});
+
+test("fajl s elaboratom se provjerava", () => {
+  assert.equal(parseElaborat(JSON.stringify(elaborat)).odsjeci.length, 1);
+  assert.throws(() => parseElaborat("{}"));
+  assert.throws(() => parseElaborat(JSON.stringify({ ...elaborat, odsjeci: [{ ...odsjek, v: { BUKVA: [1] } }] })));
+});
