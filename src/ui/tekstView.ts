@@ -13,7 +13,7 @@ export const ucitaj = (): Promise<Sablon> => (sablon ??= fetch("tekstualni_dio.d
   .then((b) => ucitajSablon(new Uint8Array(b)))
   .catch((e: unknown) => { sablon = null; throw e; }));
 
-const odsjekTekst = ({ o, s, t }: Stavka): OdsjekTekst => {
+export const odsjekTekst = ({ o, s, t }: Stavka): OdsjekTekst => {
   const c = kolona(t.redovi, "c"), uk = (cet: boolean): number => zbir(kolona(poGrupi(t.redovi, cet), "c"));
   const int = (cet: boolean, doz: number | undefined) => {
     const i = uk(cet) > 0 ? intenzitet(poGrupi(t.redovi, cet)) : null;

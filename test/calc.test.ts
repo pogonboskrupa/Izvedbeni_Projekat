@@ -164,3 +164,16 @@ test("objavljene postavke vrijede svima, lokalni unos ima prednost", async () =>
   assert.equal(st.obrazac("_")["t_g_gk_1116"], "objavljeno");
   assert.deepEqual(Object.keys(st.postavke()).sort(), ["t_g_gk_1116", "t_g_projektant"]);
 });
+
+test("čitanje Worda i Excela za provjeru projekata", async () => {
+  const { docxTekst, xlsxTekst } = await import("../src/ai/izvuciTekst");
+  const { zipSync, strToU8 } = await import("fflate");
+  const t = docxTekst(new Uint8Array(readFileSync("data/tekstualni_dio.docx")));
+  assert.ok(t.includes("Ukupan broj doznačenih stabala je 2489") && t.includes("Gospodarska jedinica | Grmeč-Jasenica"));
+  const x = xlsxTekst(zipSync({
+    "xl/workbook.xml": strToU8('<workbook><sheets><sheet name="Taksacija" sheetId="1"/></sheets></workbook>'),
+    "xl/sharedStrings.xml": strToU8("<sst><si><t>Bukva</t></si></sst>"),
+    "xl/worksheets/sheet1.xml": strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1"><v>12.5</v></c></row></sheetData></worksheet>'),
+  }));
+  assert.ok(x.includes("## List: Taksacija") && x.includes("Bukva\t\t12.5"));
+});

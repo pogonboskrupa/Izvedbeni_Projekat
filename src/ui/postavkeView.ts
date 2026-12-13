@@ -1,5 +1,6 @@
 import { sistemi, sistemUzorak, zadano, type Sistem } from "../print/tekstDok";
 import type { Ctx } from "./context";
+import { jeAdmin, odjaviAdmina, prijaviAdmina } from "../admin";
 import { preuzmi } from "../download";
 import { h } from "./dom";
 import { ucitaj } from "./tekstView";
@@ -9,7 +10,7 @@ const kljuc = (gk: number): string => `t_g_gk_${gk}`;
 const kljucSistema = (gk: number): string => `t_g_gksis_${gk}`;
 
 // Pamti se između ponovnih crtanja prikaza (svaka izmjena sistema crta prikaz iznova).
-const POD = [["gk", "Gazdinske klase"], ["sis", "Sistemi gazdovanja"]] as const;
+const POD = [["gk", "Gazdinske klase"], ["sis", "Sistemi gazdovanja"], ["adm", "Admin"]] as const;
 const stanje = { pod: "gk" as (typeof POD)[number][0], sistem: 0, trazi: "", samoBez: false };
 
 export function postavkeView(ctx: Ctx): HTMLElement {
@@ -99,6 +100,22 @@ export function postavkeView(ctx: Ctx): HTMLElement {
       h("div", { className: "ms" }, h("div", { className: "ms-lista", role: "listbox" }, ...stavke, dodaj), uredjivac));
   };
 
+  // ---- podtab: admin (otključava tab Provjera projekata) ----
+  const adminPodtab = (): HTMLElement => {
+    if (jeAdmin()) {
+      const odjava = h("button", { type: "button", className: "ghost" }, "Odjavi admina");
+      odjava.onclick = () => { odjaviAdmina(); location.reload(); };
+      return h("section", { className: "block" }, h("p", { className: "note" }, "Prijavljen si kao admin: tab „Provjera projekata“ je uključen."), odjava);
+    }
+    const sifra = h("input", { type: "password", autocomplete: "off", ariaLabel: "Šifra admina" });
+    const prijava = h("button", { type: "button", className: "primary" }, "Prijavi");
+    const poruka = h("p", { className: "note" });
+    const udji = async (): Promise<void> => { if (await prijaviAdmina(sifra.value)) location.reload(); else { poruka.textContent = "Pogrešna šifra."; sifra.value = ""; } };
+    prijava.onclick = () => void udji();
+    sifra.onkeydown = (e) => { if (e.key === "Enter") void udji(); };
+    return h("section", { className: "block" }, h("label", {}, "Šifra admina", sifra), prijava, poruka);
+  };
+
   const pod = h("nav", { className: "pod" }), sadrzaj = h("div", {});
   const crtajPod = (): void => {
     pod.replaceChildren(...POD.map(([id, naziv]) => {
@@ -107,7 +124,7 @@ export function postavkeView(ctx: Ctx): HTMLElement {
       b.onclick = () => { stanje.pod = id; crtajPod(); };
       return b;
     }));
-    sadrzaj.replaceChildren(stanje.pod === "gk" ? gkPodtab() : sistemiPodtab());
+    sadrzaj.replaceChildren(stanje.pod === "gk" ? gkPodtab() : stanje.pod === "sis" ? sistemiPodtab() : adminPodtab());
   };
   crtajPod();
   const objavi = h("button", { type: "button", className: "primary" }, "Preuzmi postavke.json");

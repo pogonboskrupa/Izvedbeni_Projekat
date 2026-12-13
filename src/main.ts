@@ -4,10 +4,12 @@ import { createStore, type Store } from "./store";
 import { defaultState, odsjekId, type Elaborat, type Obrazac, type Odsjek } from "./types";
 import { parseBroj } from "./parse";
 import { parseBackup, parseElaborat, parseObrasci } from "./validate";
+import { jeAdmin } from "./admin";
 import { cijeneView } from "./ui/cijeneView";
 import type { Ctx } from "./ui/context";
 import { fmt, h } from "./ui/dom";
 import { omjerView } from "./ui/omjerView";
+import { provjeraView } from "./ui/provjeraView";
 import { postavkeView } from "./ui/postavkeView";
 import { prijavaView } from "./ui/prijavaView";
 import { recapView } from "./ui/recapView";
@@ -17,7 +19,7 @@ import { zapisnikView } from "./ui/zapisnikView";
 
 import { VERZIJA } from "./version";
 
-const TABS = [["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Prijava sječe", prijavaView], ["Zapisnik", zapisnikView], ["Tekstualni dio", tekstView], ["Odjel", recapView], ["Cjenovnik", cijeneView], ["Postavke", postavkeView]] as const;
+const TABS = [["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Prijava sječe", prijavaView], ["Zapisnik", zapisnikView], ["Tekstualni dio", tekstView], ["Odjel", recapView], ["Cjenovnik", cijeneView], ["Postavke", postavkeView], ...(jeAdmin() ? [["Provjera projekata", provjeraView] as const] : [])] as const;
 const SEL = "izvedbeni.izbor";
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 

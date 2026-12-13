@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.8
+- Admin (šifra u Postavke > Admin) otključava tab Provjera projekata: ubaciš .docx/.xlsx fajlove, AI (Claude API, tvoj ključ u pregledniku) traži greške prema tvojim postepeno dodavanim pravilima i podacima odjela iz aplikacije.
+
 ## 1.7
 - Postavke: dugme „Preuzmi postavke.json“. Fajl ubačen u repo kao data/postavke.json učitava se svima automatski (izmjene u pojedinom pregledniku imaju prednost).
 
