@@ -4,6 +4,8 @@ import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
 import { tekstFajla } from "../ai/izvuciTekst";
 import { sveProvjere, type Nalaz } from "../ai/racunskeProvjere";
 import { ocjenaPodudarnosti, opisiStrukturu, uporediStrukturu } from "../ai/struktura";
+import { analizaBlob, preporuke } from "../print/analizaDok";
+import { preuzmi } from "../download";
 import { reference } from "./referenca";
 import type { Ctx } from "./context";
 import { fmt, h, kopiraj } from "./dom";
@@ -38,8 +40,8 @@ const kontrolniPodaci = (ctx: Ctx): string => {
 };
 
 // Stanje se pamti između ponovnih crtanja (promjena podtaba).
-const st = { pod: "provjera" as "provjera" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true, filter: "sve" as "sve" | "greška" | "upozorenje", vrste: {} as Record<string, Vrsta> };
-const POD = [["provjera", "Provjera"], ["pravila", "Pravila"], ["kljuc", "API ključ"], ["istorija", "Istorija"]] as const;
+const st = { pod: "provjera" as "provjera" | "analiza" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true, filter: "sve" as "sve" | "greška" | "upozorenje", vrste: {} as Record<string, Vrsta> };
+const POD = [["provjera", "Provjera"], ["analiza", "Analiza"], ["pravila", "Pravila"], ["kljuc", "API ključ"], ["istorija", "Istorija"]] as const;
 const maska = (k: string): string => (k ? `${k.slice(0, 7)}…${k.slice(-4)}` : "nije sačuvan");
 
 export function provjeraView(ctx: Ctx): HTMLElement {
@@ -55,7 +57,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     }));
     korijen.replaceChildren(
       h("p", { className: "note" }, "Samo za admina. Računske provjere rade u pregledniku; AI provjera šalje sadržaj fajlova izabranom AI davatelju (Claude ili Gemini). Ključ i pravila se čuvaju samo u ovom pregledniku."),
-      nav, st.pod === "provjera" ? provjeraPod() : st.pod === "pravila" ? pravilaPod() : st.pod === "kljuc" ? kljucPod() : istorijaPod());
+      nav, st.pod === "provjera" ? provjeraPod() : st.pod === "analiza" ? analizaPod() : st.pod === "pravila" ? pravilaPod() : st.pod === "kljuc" ? kljucPod() : istorijaPod());
   };
 
   // ---- podtab: API ključ s dugmetom Sačuvaj ----
@@ -118,6 +120,29 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const z = citajIstoriju();
     return h("section", { className: "block stack" }, h("h3", {}, "Ranije AI provjere (zadnjih 5)"),
       ...(z.length ? z.map((r) => h("details", { className: "block" }, h("summary", {}, `${r.vrijeme} · ${r.fajlovi}`), h("pre", { className: "ai-rezultat" }, r.tekst))) : [h("p", { className: "note" }, "Nema ranijih provjera.")]));
+  }
+
+  // ---- podtab: analiza (greške, preporuke, AI) s preuzimanjem u Wordu ----
+  function analizaPod(): HTMLElement {
+    const n = st.nalazi ?? [];
+    const fajlovi = st.fajlovi.map((f) => ({ naziv: f.name, vrsta: st.vrste[f.name] ?? ("nepoznato" as Vrsta) }));
+    const nedostaje = KOMPLET.filter(([id]) => id !== "odluka" && !fajlovi.some((f) => f.vrsta === id)).map(([, naziv]) => naziv);
+    const g = n.filter((x) => x.ozb === "greška"), u = n.filter((x) => x.ozb === "upozorenje"), pr = preporuke(n, st.nalazi ? nedostaje : []);
+    const lista = (naslov: string, stavke: readonly Nalaz[], klasa: string): HTMLElement => h("section", { className: "block stack" }, h("h3", {}, `${naslov} (${stavke.length})`),
+      stavke.length ? h("ul", { className: "nalazi" }, ...stavke.map((x) => h("li", { className: klasa }, h("span", { className: `bedz ${klasa}` }, x.dok.length > 28 ? `${x.dok.slice(0, 26)}…` : x.dok), h("span", {}, x.poruka)))) : h("p", { className: "note" }, "Nema."));
+    const preuzmiWord = h("button", { type: "button", className: "primary" }, "Preuzmi analizu (Word)");
+    preuzmiWord.disabled = !st.nalazi && !st.ai;
+    preuzmiWord.onclick = () => {
+      void analizaBlob({ odjel: ctx.odsjek.odjel, gj: ctx.odsjek.gj, datum: new Date().toLocaleDateString("bs"), fajlovi, nalazi: st.nalazi, ai: st.ai })
+        .then((b) => preuzmi(`Analiza provjere ${ctx.odsjek.odjel.replace(/[^\w-]+/g, "_")}.docx`, b)).catch((e: unknown) => ctx.toast(`Word nije napravljen: ${e instanceof Error ? e.message : String(e)}`));
+    };
+    if (!st.nalazi && !st.ai) return h("section", { className: "block stack" }, h("h3", {}, "Analiza"), h("p", { className: "note" }, "Još nema rezultata. U podtabu „Provjera“ dodaj fajlove i pokreni provjeru; ovdje će se skupiti greške, preporuke i AI analiza."));
+    return h("div", { className: "stack" },
+      h("section", { className: "block stack pv-vrh" }, h("div", { className: "blockhead" }, h("h3", {}, `Analiza, odjel ${ctx.odsjek.odjel}`), preuzmiWord),
+        h("div", { className: "pv-stats" }, h("div", { className: "pv-stat" }, h("b", {}, String(fajlovi.length)), h("span", {}, "fajlova")), h("div", { className: `pv-stat ${g.length ? "greska" : "ok"}` }, h("b", {}, String(g.length)), h("span", {}, "grešaka")), h("div", { className: `pv-stat ${u.length ? "upoz" : "ok"}` }, h("b", {}, String(u.length)), h("span", {}, "upozorenja")))),
+      lista("Greške", g, "greska"), lista("Upozorenja", u, "upoz"),
+      h("section", { className: "block stack" }, h("h3", {}, `Preporuke (${pr.length})`), pr.length ? h("ol", { className: "nalazi" }, ...pr.map((x) => h("li", {}, x))) : h("p", { className: "note" }, "Nema preporuka.")),
+      h("section", { className: "block stack" }, h("h3", {}, "AI analiza"), st.ai ? h("pre", { className: "ai-rezultat" }, st.ai) : h("p", { className: "note" }, "AI provjera nije pokrenuta.")));
   }
 
   // ---- podtab: provjera ----

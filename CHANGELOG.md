@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.14.0
+- Provjera projekata: novi podtab „Analiza“ (greške, upozorenja, preporuke, komplet dokumentacije, AI analiza) i preuzimanje u Wordu (Arial 12, bez boja).
+
 ## 1.13.0
 - Provjera projekata: odluka je dio dokumentacije. Novi panel „Komplet dokumentacije“ (odluka, tekstualni dio, taksacioni podaci, omjer, prijava, zapisnik) pokazuje šta je dodano; svaki fajl dobija oznaku prepoznate vrste. Odluka se provjerava lagano (odjel, GJ, neispunjena polja, datum) i ne poredi se s oblikom dokumenta.
 

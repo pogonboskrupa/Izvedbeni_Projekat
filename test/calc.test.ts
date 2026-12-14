@@ -1,3 +1,4 @@
+import { analizaBlob, preporuke } from "../src/print/analizaDok";
 import { prepoznajVrstu, provjeriOdluku } from "../src/ai/vrsta";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -227,4 +228,15 @@ test("provjera: vrsta dokumenta i odluka", () => {
   assert.equal(ok.length, 0);
   const lose = provjeriOdluku("o.docx", "ODLUKA o doznaci stabala u odjelu 144/10 G.J. UNAC, polje ______ ovdje, bez ikakvog drugog sadržaja u tekstu za provjeru.", "44/1", "RISOVAC KRUPA");
   assert.ok(lose.length >= 3);
+});
+
+test("analiza: Word je Arial 12 bez boja i ima sve dijelove", async () => {
+  const nalazi = [{ ozb: "greška" as const, dok: "a.docx", poruka: "[oblik: Zapisnik] Broj tabela je 6, očekivano 7." }, { ozb: "upozorenje" as const, dok: "a.docx", poruka: "Tabela, red „Ukupno“, kolona 2: redovi iznad daju 3." }];
+  assert.ok(preporuke(nalazi, ["Omjer sortimenata"]).length >= 3);
+  const b = await analizaBlob({ odjel: "1", gj: "X", datum: "1.1.2027", fajlovi: [{ naziv: "a.docx", vrsta: "zapisnik" }], nalazi, ai: "## Naslov\nTekst" });
+  const z = unzipSync(new Uint8Array(await b.arrayBuffer()));
+  const dok = strFromU8(z["word/document.xml"]!), x = dok + strFromU8(z["word/styles.xml"]!);
+  // boje u neupotrijebljenim zadanim stilovima biblioteke ne ulaze u sadržaj
+  assert.ok(x.includes("Arial") && x.includes('w:val="24"') && !/w:color w:val="(?!000000|auto)/.test(dok));
+  for (const t of ["Greške", "Upozorenja", "Preporuke", "AI analiza", "Komplet dokumentacije"]) assert.ok(x.includes(t), t);
 });
