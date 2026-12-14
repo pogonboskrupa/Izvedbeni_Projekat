@@ -1,5 +1,10 @@
 # Verzije
 
+## 1.8.1
+- Taksacioni podaci: doznaka vrste koje nema u stanju pred sječu daje jasno upozorenje; poslije sječe je 0, a ćelije (i intenzitet, normale) su obojene samo na ekranu, nikad u štampi.
+- Provjera projekata: prevlačenje fajlova i popis s uklanjanjem, uključivanje/isključivanje pravila, prekid provjere, istorija zadnjih 5 provjera.
+- Admin: hint za šifru.
+
 ## 1.8
 - Admin (šifra u Postavke > Admin) otključava tab Provjera projekata: ubaciš .docx/.xlsx fajlove, AI (Claude API, tvoj ključ u pregledniku) traži greške prema tvojim postepeno dodavanim pravilima i podacima odjela iz aplikacije.
 

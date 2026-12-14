@@ -37,7 +37,9 @@ function poKlasama(naslov: string, t: Taksacija, key: Key, cols: readonly number
 function tabelaIntenziteta(t: Taksacija, cols: readonly number[]): HTMLElement {
   const red = (label: string, redovi: readonly Red[], kind?: Row["kind"]): Row => {
     const b = kolona(redovi, "b"), c = kolona(redovi, "c");
-    return { label, kind, cells: [...cols.map((i) => pct(b[i]! > 0 ? (c[i]! / b[i]!) * 100 : null)), pct(intenzitet(redovi))] };
+    // Doznaka bez stanja pred sječu: intenzitet nije definisan, ćelija se obilježi.
+    const bez = [...cols.map((i) => b[i]! <= 0 && c[i]! > 0), zbir(b) <= 0 && zbir(c) > 0];
+    return { label, kind, cells: [...cols.map((i) => pct(b[i]! > 0 ? (c[i]! / b[i]!) * 100 : null)), pct(intenzitet(redovi))], manjak: bez };
   };
   return tabela("Intenzitet sječe (doznaka / stanje pred sječu)", glave("Vrsta drveća", cols), [
     ...t.redovi.map((r) => red(r.vrsta, [r])),
@@ -50,8 +52,9 @@ function normale(t: Taksacija, gk: number, cols: readonly number[]): HTMLElement
   const rows: Row[] = Object.entries(t.normale).map(([v, vals]) => ({ label: v, cells: cells(vals, cols) }));
   const ukupno = zbirRedova(Object.values(t.normale));
   rows.push({ label: "Normalna zaliha ukupno", cells: cells(ukupno, cols), kind: "sum" });
-  rows.push({ label: "Stanje poslije sječe", cells: cells(kolona(t.redovi, "d"), cols), kind: "sum" });
-  rows.push({ label: "Razlika (poslije − normala)", cells: cells(kolona(t.redovi, "d").map((x, i) => x - ukupno[i]!), cols), kind: "total" });
+  const premasaj = manjak(t.redovi, "d", cols);
+  rows.push({ label: "Stanje poslije sječe", cells: cells(kolona(t.redovi, "d"), cols), kind: "sum", manjak: premasaj });
+  rows.push({ label: "Razlika (poslije − normala)", cells: cells(kolona(t.redovi, "d").map((x, i) => x - ukupno[i]!), cols), kind: "total", manjak: premasaj });
   return tabela("e) Normalna zaliha na površini odsjeka (m³)", glave("Vrsta drveća", cols), rows);
 }
 

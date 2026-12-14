@@ -57,6 +57,10 @@ export function izracunaj(
   const upozorenja: string[] = [];
   if (!prirast) upozorenja.push(`Nema podatka o prirastu za GJ ${o.gjBr}, GK ${o.gk}: stanje pred sječu je bez prirasta.`);
   for (const r of redovi) {
+    if (zbir(r.c) > EPS && zbir(r.b) <= EPS) {
+      upozorenja.push(`${r.vrsta}: doznačeno ${fmt(zbir(r.c))} m³, a nema je u stanju pred sječu (poslije sječe je 0).`);
+      continue;
+    }
     KLASE.forEach((klasa, i) => {
       const d = (r.b[i] ?? 0) - (r.c[i] ?? 0), n = (r.nA[i] ?? 0) - (r.nDoz[i] ?? 0);
       if (d < -EPS) upozorenja.push(`${r.vrsta}, klasa ${klasa}: doznaka je veća od stanja pred sječu za ${fmt(-d)} m³.`);

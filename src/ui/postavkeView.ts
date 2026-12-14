@@ -113,7 +113,7 @@ export function postavkeView(ctx: Ctx): HTMLElement {
     const udji = async (): Promise<void> => { if (await prijaviAdmina(sifra.value)) location.reload(); else { poruka.textContent = "Pogrešna šifra."; sifra.value = ""; } };
     prijava.onclick = () => void udji();
     sifra.onkeydown = (e) => { if (e.key === "Enter") void udji(); };
-    return h("section", { className: "block" }, h("label", {}, "Šifra admina", sifra), prijava, poruka);
+    return h("section", { className: "block" }, h("label", {}, "Šifra admina", sifra), h("p", { className: "note" }, "Hint: reversenamejmb"), prijava, poruka);
   };
 
   const pod = h("nav", { className: "pod" }), sadrzaj = h("div", {});

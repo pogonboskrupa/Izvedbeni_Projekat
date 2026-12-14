@@ -177,3 +177,10 @@ test("čitanje Worda i Excela za provjeru projekata", async () => {
   }));
   assert.ok(x.includes("## List: Taksacija") && x.includes("Bukva\t\t12.5"));
 });
+
+test("doznaka vrste koje nema u stanju: jedno jasno upozorenje, poslije sječe 0", () => {
+  const s = { ...defaultState(), doznaka: { "HRAST KITNJAK": [0, 0, 5, 0, 0, 0, 0] } };
+  const t = izracunaj(odsjek, s, prirast, undefined);
+  assert.ok(t.upozorenja.some((u) => u.startsWith("HRAST KITNJAK: doznačeno 5") && u.includes("nema je u stanju")));
+  assert.equal(t.redovi.find((r) => r.vrsta === "HRAST KITNJAK")!.d.every((x) => x === 0), true);
+});
