@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.10.1
+- Jasna poruka kad API račun nema kredita.
+
 ## 1.10
 - Provjera projekata poredi oblik Word fajlova s dokumentima koje aplikacija pravi (prijava, zapisnik, omjer, taksacija, tekstualni dio): format i margine stranice, zaglavlje i logo, font, tabele (broj i širina kolona), stalni tekstovi i njihov redoslijed, boje.
 

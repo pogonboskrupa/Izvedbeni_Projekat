@@ -10,6 +10,6 @@ export async function pitajClaude(u: Upit): Promise<string> {
     body: JSON.stringify({ model: u.model, max_tokens: 8000, system: u.sistem, messages: [{ role: "user", content: u.korisnik }] }),
   });
   const j = (await r.json().catch(() => null)) as { content?: { type: string; text?: string }[]; error?: { message?: string } } | null;
-  if (!r.ok) throw new Error(r.status === 401 ? "API ključ nije ispravan." : r.status === 429 ? "Previše zahtjeva ili iscrpljen limit. Pokušaj kasnije." : (j?.error?.message ?? `Greška ${r.status}.`));
+  if (!r.ok) throw new Error(r.status === 401 ? "API ključ nije ispravan." : r.status === 429 ? "Previše zahtjeva ili iscrpljen limit. Pokušaj kasnije." : (/credit balance/i.test(j?.error?.message ?? "") ? "Na API računu nema kredita. Dopuni ih u console.anthropic.com (Plans & Billing); Claude pretplata ne uključuje API kredite. Računske provjere i provjera oblika rade i bez kredita." : (j?.error?.message ?? `Greška ${r.status}.`)));
   return (j?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n").trim();
 }
