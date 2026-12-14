@@ -1,13 +1,13 @@
 // Word izvještaj analize provjere: Arial 12, bez boja (kao ostali dokumenti).
 import { AlignmentType, BorderStyle, Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import type { Nalaz } from "../ai/racunskeProvjere";
-import { KOMPLET, type Vrsta } from "../ai/vrsta";
+import { KOMPLET, nazivVrste, type Vrsta } from "../ai/vrsta";
 
 const FONT = "Arial", VEL = 24; // 12 pt
 export interface AnalizaUlaz {
   readonly odjel: string; readonly gj: string; readonly datum: string;
   readonly fajlovi: readonly { naziv: string; vrsta: Vrsta }[];
-  readonly nalazi: readonly Nalaz[] | null; readonly ai: string;
+  readonly nalazi: readonly Nalaz[] | null; readonly ai: string; readonly samoAi?: boolean;
 }
 
 const tr = (t: string, o: { b?: boolean; i?: boolean } = {}): TextRun => new TextRun({ text: t, font: FONT, size: VEL, bold: o.b, italics: o.i });
@@ -37,9 +37,10 @@ export function preporuke(n: readonly Nalaz[], nedostaje: readonly string[]): st
 }
 
 export function analizaDocx(u: AnalizaUlaz): Document {
+  if (u.samoAi) return aiDocx(u);
   const n = u.nalazi ?? [];
   const g = n.filter((x) => x.ozb === "greška"), up = n.filter((x) => x.ozb === "upozorenje");
-  const nedostaje = KOMPLET.filter(([id]) => id !== "odluka" && !u.fajlovi.some((f) => f.vrsta === id)).map(([, naziv]) => naziv);
+  const nedostaje = KOMPLET.filter(([id]) => !u.fajlovi.some((f) => f.vrsta === id)).map(([, naziv]) => naziv);
   const djeca: (Paragraph | Table)[] = [
     new Paragraph({ children: [tr("ANALIZA PROVJERE DOKUMENTACIJE", { b: true })], alignment: AlignmentType.CENTER, spacing: { after: 120 } }),
     par(`Odjel ${u.odjel}, G.J. „${u.gj}“`, { poslije: 40 }), par(`Datum provjere: ${u.datum}`),
@@ -69,3 +70,16 @@ export function analizaDocx(u: AnalizaUlaz): Document {
 }
 
 export const analizaBlob = (u: AnalizaUlaz): Promise<Blob> => Packer.toBlob(analizaDocx(u));
+
+// Samo AI rezultat: naslov, popis fajlova i tekst odgovora.
+function aiDocx(u: AnalizaUlaz): Document {
+  const djeca: Paragraph[] = [
+    new Paragraph({ children: [tr("AI PROVJERA DOKUMENTACIJE", { b: true })], alignment: AlignmentType.CENTER, spacing: { after: 120 } }),
+    par(`Odjel ${u.odjel}, G.J. „${u.gj}“`, { poslije: 40 }), par(`Datum provjere: ${u.datum}`),
+    naslov("Provjereni fajlovi"), ...u.fajlovi.map((f, i) => par(`${i + 1}. ${f.naziv} (${nazivVrste(f.vrsta)})`, { uvlaka: 284, poslije: 40 })),
+    naslov("Rezultat"),
+    ...u.ai.split("\n").map((l) => par(l.replace(/^#+\s*/, "").replace(/\*\*/g, ""), { b: /^#+\s/.test(l), poslije: 60 })),
+    par(""), par("Napomena: AI rezultat je pomoćno sredstvo; konačnu ocjenu daje projektant.", { i: true }),
+  ];
+  return new Document({ styles: { default: { document: { run: { font: FONT, size: VEL } } } }, sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1418, right: 1134 } } }, children: djeca }] });
+}

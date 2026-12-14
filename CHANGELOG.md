@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.15.0
+- Provjera projekata: AI provjera se može preuzeti u Wordu (Arial 12). Komplet projekta: naslovnica, rješenje, odluka, tekstualni dio, taksacioni podaci, omjer sortimenata, prijava sječe, zapisnik; prepoznavanje tolerira varijante naziva („Omjer“, „Omjer sort.“, „Omjer sortimenata“, „Taks.“…). Naslovnica, rješenje i odluka se lagano provjeravaju. AI dobiva popis vrsta dokumenata i oznaku vrste uz svaki fajl.
+
 ## 1.14.0
 - Provjera projekata: novi podtab „Analiza“ (greške, upozorenja, preporuke, komplet dokumentacije, AI analiza) i preuzimanje u Wordu (Arial 12, bez boja).
 

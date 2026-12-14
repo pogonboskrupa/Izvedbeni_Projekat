@@ -1,5 +1,5 @@
 import { MODELI, pitajClaude } from "../ai/claude";
-import { KOMPLET, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
+import { KOMPLET, LAGANI, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
 import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
 import { tekstFajla } from "../ai/izvuciTekst";
 import { sveProvjere, type Nalaz } from "../ai/racunskeProvjere";
@@ -28,7 +28,7 @@ const citajPravila = (): Pravilo[] => {
 const citajIstoriju = (): Zapis[] => { try { const p = JSON.parse(ls(LS_ISTORIJA) || "[]") as unknown; return Array.isArray(p) ? (p as Zapis[]).filter((z) => typeof z?.tekst === "string") : []; } catch { return []; } };
 const kb = (n: number): string => `${Math.max(1, Math.round(n / 1024))} KB`;
 
-const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel) i, ako su priloženi, kontrolne podatke iz aplikacije.
+const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel). Projekat čine: naslovnica, rješenje, odluka, taksacioni podaci, omjer sortimenata, tekstualni dio, prijava sječe i zapisnik. Nazivi variraju (npr. „Omjer“, „Omjer sort.“, „Omjer sortimenata“), pa dokument prepoznaj po sadržaju; atribut vrsta je samo procjena aplikacije. Naslovnica, rješenje i odluka su uglavnom formalni: provjeri samo odjel, GJ, datume i očite greške i, ako su priloženi, kontrolne podatke iz aplikacije.
 Pronađi stvarne greške: računske (zbirovi, procenti, m³/ha, stabla/ha, intenzitet), nedosljednosti između dokumenata i unutar njih (broj odjela, GJ, odsjek, površina, gazdinska klasa, mase, broj stabala, godine), tekst koji je očito preostao iz drugog odjela, te očite pravopisne i terminološke greške.
 Odgovaraj na bosanskom. Za svaku grešku napiši: dokument, mjesto (poglavlje/tabela), šta piše, šta bi trebalo biti i zašto. Poredaj od najozbiljnije. Ako nisi siguran, označi "provjeriti" i objasni sumnju. Ne izmišljaj greške; ako nešto izgleda u redu, nemoj to navoditi. Na kraju daj kratak sažetak (broj grešaka po ozbiljnosti).
 Pravila korisnika ispod imaju prednost: opisuju na šta posebno paziti i šta se na prvi pogled čini nelogičnim, a ispravno je.`;
@@ -126,7 +126,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
   function analizaPod(): HTMLElement {
     const n = st.nalazi ?? [];
     const fajlovi = st.fajlovi.map((f) => ({ naziv: f.name, vrsta: st.vrste[f.name] ?? ("nepoznato" as Vrsta) }));
-    const nedostaje = KOMPLET.filter(([id]) => id !== "odluka" && !fajlovi.some((f) => f.vrsta === id)).map(([, naziv]) => naziv);
+    const nedostaje = KOMPLET.filter(([id]) => !fajlovi.some((f) => f.vrsta === id)).map(([, naziv]) => naziv);
     const g = n.filter((x) => x.ozb === "greška"), u = n.filter((x) => x.ozb === "upozorenje"), pr = preporuke(n, st.nalazi ? nedostaje : []);
     const lista = (naslov: string, stavke: readonly Nalaz[], klasa: string): HTMLElement => h("section", { className: "block stack" }, h("h3", {}, `${naslov} (${stavke.length})`),
       stavke.length ? h("ul", { className: "nalazi" }, ...stavke.map((x) => h("li", { className: klasa }, h("span", { className: `bedz ${klasa}` }, x.dok.length > 28 ? `${x.dok.slice(0, 26)}…` : x.dok), h("span", {}, x.poruka)))) : h("p", { className: "note" }, "Nema."));
@@ -205,7 +205,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       const refs = await reference(ctx);
       const out: Nalaz[] = [];
       for (const f of docx) {
-        if (st.vrste[f.name] === "odluka") continue; // odluka nema uzorak oblika; vidi provjeriOdluku
+        if (LAGANI.includes(st.vrste[f.name] ?? "nepoznato")) continue; // nemaju uzorak oblika; vidi provjeriOdluku
         const up = opisiStrukturu(new Uint8Array(await f.arrayBuffer()));
         const ocjene = refs.map((r) => ({ r, o: ocjenaPodudarnosti(r.struktura, up) })).sort((a, b) => b.o - a.o);
         const najbolja = ocjene[0];
@@ -217,7 +217,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const racunske = async (): Promise<Nalaz[]> => {
       const procitano = await procitaj();
       for (const d of procitano) st.vrste[d.dok] ??= prepoznajVrstu(d.dok, d.tekst);
-      const nalazi = [...procitano.flatMap((d) => (st.vrste[d.dok] === "odluka" ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
+      const nalazi = [...procitano.flatMap((d) => (LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
       st.nalazi = nalazi; crtajNalaze();
       return nalazi;
     };
@@ -234,7 +234,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       if (!kljuc) { st.pod = "kljuc"; crtaj(); return ctx.toast("Prvo sačuvaj API ključ."); }
       kontrola = new AbortController();
       const start = Date.now();
-      const dijelovi = (await procitaj()).map((d) => `<fajl naziv="${d.dok}">\n${d.tekst}\n</fajl>`);
+      const dijelovi = (await procitaj()).map((d) => `<fajl naziv="${d.dok}" vrsta="${nazivVrste(st.vrste[d.dok] ?? prepoznajVrstu(d.dok, d.tekst))}">\n${d.tekst}\n</fajl>`);
       let korisnik = dijelovi.join("\n\n");
       if (st.saPodacima) korisnik = `${kontrolniPodaci(ctx)}\n\n${korisnik}`;
       if (nalazi?.length) korisnik = `Ugrađene računske provjere su već pronašle (ne ponavljaj, ali ih uzmi u obzir):\n${nalazi.map((x) => `- [${x.ozb}] ${x.dok}: ${x.poruka}`).join("\n")}\n\n${korisnik}`;
@@ -261,6 +261,12 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     bRacun.onclick = () => void pokreniAkciju("racun")();
     bAi.onclick = () => void pokreniAkciju("ai")();
     bSve.onclick = () => void pokreniAkciju("sve")();
+    const aiWord = dugme("Preuzmi Word (Arial 12)", "ghost");
+    aiWord.onclick = () => {
+      if (!st.ai) return ctx.toast("Nema AI rezultata za preuzimanje.");
+      void analizaBlob({ odjel: ctx.odsjek.odjel, gj: ctx.odsjek.gj, datum: new Date().toLocaleDateString("bs"), fajlovi: st.fajlovi.map((f) => ({ naziv: f.name, vrsta: st.vrste[f.name] ?? "nepoznato" })), nalazi: null, ai: st.ai, samoAi: true })
+        .then((b) => preuzmi(`AI provjera ${ctx.odsjek.odjel.replace(/[^\w-]+/g, "_")}.docx`, b)).catch((e: unknown) => ctx.toast(`Word nije napravljen: ${e instanceof Error ? e.message : String(e)}`));
+    };
     const kopija = dugme("Kopiraj AI rezultat", "ghost");
     kopija.onclick = () => void kopiraj(aiEl.textContent ?? "", kopija);
 
@@ -271,10 +277,10 @@ export function provjeraView(ctx: Ctx): HTMLElement {
         h("div", { className: "pv-komplet" }, ...KOMPLET.map(([id, naziv]) => {
           const fajlovi = st.fajlovi.filter((f) => st.vrste[f.name] === id);
           return h("div", { className: `pv-dokstavka ${fajlovi.length ? "ima" : ""}` }, h("b", {}, `${fajlovi.length ? "✓" : "○"} ${naziv}`),
-            h("small", {}, fajlovi.length ? fajlovi.map((f) => f.name).join(", ") : id === "odluka" ? "nije dodana (skoro bez provjere)" : "nije dodan"));
+            h("small", {}, fajlovi.length ? fajlovi.map((f) => f.name).join(", ") : LAGANI.includes(id) ? "nije dodan (skoro bez provjere)" : "nije dodan"));
         }))),
       h("h3", {}, "Nalazi po fajlovima"), nalaziEl,
-      h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, "AI provjera"), kopija), aiEl));
+      h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, "AI provjera"), h("div", { className: "alati" }, aiWord, kopija)), aiEl));
   }
 
   crtaj();

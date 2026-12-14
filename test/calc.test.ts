@@ -240,3 +240,11 @@ test("analiza: Word je Arial 12 bez boja i ima sve dijelove", async () => {
   assert.ok(x.includes("Arial") && x.includes('w:val="24"') && !/w:color w:val="(?!000000|auto)/.test(dok));
   for (const t of ["Greške", "Upozorenja", "Preporuke", "AI analiza", "Komplet dokumentacije"]) assert.ok(x.includes(t), t);
 });
+
+test("provjera: nazivi dokumenata projekta variraju", () => {
+  for (const n of ["Omjer.xlsx", "Omjer sort.xlsx", "Omjer_sortimenata.xlsx", "OMJER SORTIMENATA 44-1.docx"]) assert.equal(prepoznajVrstu(n, ""), "omjer", n);
+  for (const n of ["taksacija.xlsx", "Taks. podaci.xlsx", "Taksacioni podaci.xlsx"]) assert.equal(prepoznajVrstu(n, ""), "taksacija", n);
+  assert.equal(prepoznajVrstu("Naslovnica.docx", ""), "naslovnica");
+  assert.equal(prepoznajVrstu("Rješenje.docx", ""), "rjesenje");
+  assert.equal(prepoznajVrstu("x.docx", "RJEŠENJE o imenovanju"), "rjesenje");
+});
