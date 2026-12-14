@@ -172,7 +172,18 @@ export function taksacijaView(ctx: Ctx): HTMLElement {
   };
 
   refresh();
-  return h("div", { className: "stack" }, stampa(ctx), izvorBira(), ...(rucno ? [rucniUnos()] : []), gore,
-    unos("c) Doznačena drvna masa (m³)", "doznaka", "doz"), dodaj, ukupnoDoz, sredina,
-    unos("Doznačena stabla (kom)", "stabla", "stb"), dolje);
+  const s = stanje(ctx), P = s.povrsina ?? o.povrsina;
+  const cip = (t: string): HTMLElement => h("span", { className: "cip" }, t);
+  const hero = h("section", { className: "hero" },
+    h("div", { className: "blockhead" },
+      h("div", {}, h("h2", {}, `Odjel ${o.odjel} · odsjek ${o.odsjek}`), h("div", { className: "podnaslov" }, `GJ ${o.gjBr} ${o.gj}`)),
+      stampa(ctx)),
+    h("div", { className: "cipovi" }, cip(`GK ${o.gk}`), cip(`površina ${fmt(P, 2)} ha`), cip(`sklop ${o.sklop ?? "–"} %`),
+      cip(s.izvor === "rucno" ? "izvor: ručni unos po ha" : "izvor: elaborat"), cip(`prirast ${s.godine} god.`)));
+  const sekcija = (br: number, naslov: string): HTMLElement => h("h2", { className: "sekcija" }, h("span", {}, String(br)), naslov);
+  return h("div", { className: "stack" }, hero, sekcija(1, "Izvor podataka"), izvorBira(), ...(rucno ? [rucniUnos()] : []),
+    sekcija(2, "Stanje pred sječu i sažetak"), gore,
+    sekcija(3, "Doznaka"), unos("c) Doznačena drvna masa (m³)", "doznaka", "doz"), dodaj, ukupnoDoz,
+    sekcija(4, "Stanje poslije sječe, intenzitet i normale"), sredina,
+    sekcija(5, "Stabla"), unos("Doznačena stabla (kom)", "stabla", "stb"), dolje);
 }

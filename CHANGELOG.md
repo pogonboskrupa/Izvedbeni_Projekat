@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.9.1
+- Taksacioni podaci redizajniran: istaknuto zaglavlje odsjeka (odjel, odsjek, GJ, GK, površina, sklop, izvor, prirast), numerisane sekcije, istaknuta zaglavlja tabela i kartice sažetka. Izbor GJ/odjela/odsjeka je istaknut u svim tabovima.
+
 ## 1.9
 - Provjera projekata redizajnirana: podtabovi Provjera, Pravila, API ključ, Istorija. Ugrađene računske provjere (zbirovi tabela, m³/ha i stabla/ha, procenti, intenzitet, štete 3 %, površine i GK, ostaci iz drugog odjela/GJ, upoređivanje s aplikacijom) rade bez AI-ja i šalju se AI-ju kao već pronađeno. API ključ ima dugme Sačuvaj i Obriši.
 

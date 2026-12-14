@@ -70,7 +70,7 @@ function app(data: Elaborat, store: Store): void {
     povrsina.value = fmt(s.povrsina ?? current.povrsina);
     godine.value = String(s.godine);
     prirast.checked = s.prirastZaSve;
-    $("gk").textContent = `GK ${current.gk} · sklop ${current.sklop ?? "–"} % · površina u elaboratu ${fmt(current.povrsina, 1)} ha`;
+    $("gk").replaceChildren(...[`GK ${current.gk}`, `sklop ${current.sklop ?? "–"} %`, `površina u elaboratu ${fmt(current.povrsina, 1)} ha`].map((t) => h("span", { className: "cip" }, t)));
     remember(odsjekId(current));
     renderView();
   };
