@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.11.0
+- Provjera projekata: dodan Gemini (Google) kao drugi AI davatelj; poseban API ključ i model, izbor davatelja u podtabu „API ključ“. CSP dozvoljava generativelanguage.googleapis.com.
+
 ## 1.10.3
 - Tekstualni dio prema novom uzorku (odjel 44/1): odjel bez odsjeka piše „i nema odsjeka“, a riječ „odsjek 00“ se uvijek zadržava (naslovi, opis, doznaka, tabela GK/površina).
 - Prijava sječe prema novom uzorku: intenziteti sa znakom „%“, ukupno 5 redova u tabeli.

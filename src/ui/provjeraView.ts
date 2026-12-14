@@ -1,4 +1,5 @@
 import { MODELI, pitajClaude } from "../ai/claude";
+import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
 import { tekstFajla } from "../ai/izvuciTekst";
 import { sveProvjere, type Nalaz } from "../ai/racunskeProvjere";
 import { ocjenaPodudarnosti, opisiStrukturu, uporediStrukturu } from "../ai/struktura";
@@ -8,7 +9,8 @@ import { fmt, h, kopiraj } from "./dom";
 import { stavkeOdjela } from "./odjel";
 import { odsjekTekst } from "./tekstView";
 
-const LS_KLJUC = "izvedbeni.apikljuc", LS_PRAVILA = "izvedbeni.provjera", LS_MODEL = "izvedbeni.model", LS_ISTORIJA = "izvedbeni.provjere";
+const LS_KLJUC = "izvedbeni.apikljuc", LS_PRAVILA = "izvedbeni.provjera", LS_MODEL = "izvedbeni.model", LS_ISTORIJA = "izvedbeni.provjere", LS_GKLJUC = "izvedbeni.geminikljuc", LS_GMODEL = "izvedbeni.geminimodel", LS_DAV = "izvedbeni.davatelj";
+const jeGemini = (): boolean => ls(LS_DAV) === "gemini";
 const MAX_ZNAKOVA = 600_000;
 const ls = (k: string): string => { try { return localStorage.getItem(k) ?? ""; } catch { return ""; } };
 const spremi = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* samo se ne pamti */ } };
@@ -51,34 +53,40 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       return b;
     }));
     korijen.replaceChildren(
-      h("p", { className: "note" }, "Samo za admina. Računske provjere rade u pregledniku; AI provjera šalje sadržaj fajlova Anthropic API-ju. Ključ i pravila se čuvaju samo u ovom pregledniku."),
+      h("p", { className: "note" }, "Samo za admina. Računske provjere rade u pregledniku; AI provjera šalje sadržaj fajlova izabranom AI davatelju (Claude ili Gemini). Ključ i pravila se čuvaju samo u ovom pregledniku."),
       nav, st.pod === "provjera" ? provjeraPod() : st.pod === "pravila" ? pravilaPod() : st.pod === "kljuc" ? kljucPod() : istorijaPod());
   };
 
   // ---- podtab: API ključ s dugmetom Sačuvaj ----
   function kljucPod(): HTMLElement {
-    const unos = h("input", { type: "password", placeholder: "sk-ant-…", autocomplete: "off", ariaLabel: "API ključ" });
-    const stanjeKljuca = h("p", { className: "note" }, `Sačuvan ključ: ${maska(ls(LS_KLJUC))}`);
+    const davatelj = h("select", { ariaLabel: "AI davatelj" }, h("option", { value: "claude" }, "Claude (Anthropic)"), h("option", { value: "gemini" }, "Gemini (Google)"));
+    davatelj.value = jeGemini() ? "gemini" : "claude";
+    davatelj.onchange = () => { spremi(LS_DAV, davatelj.value); crtaj(); ctx.toast("AI davatelj je sačuvan."); };
+    const g = jeGemini();
+    const lsKljuc = g ? LS_GKLJUC : LS_KLJUC, lsModel = g ? LS_GMODEL : LS_MODEL, modeli = g ? GEMINI_MODELI : MODELI, prefiks = g ? "AIza" : "sk-ant-";
+    const unos = h("input", { type: "password", placeholder: g ? "AIza…" : "sk-ant-…", autocomplete: "off", ariaLabel: "API ključ" });
+    const stanjeKljuca = h("p", { className: "note" }, `Sačuvan ključ: ${maska(ls(lsKljuc))}`);
     const prikazi = h("button", { type: "button", className: "ghost" }, "Prikaži");
     prikazi.onclick = () => { unos.type = unos.type === "password" ? "text" : "password"; prikazi.textContent = unos.type === "password" ? "Prikaži" : "Sakrij"; };
     const sacuvaj = h("button", { type: "button", className: "primary" }, "Sačuvaj ključ");
     const spremiKljuc = (): void => {
       const v = unos.value.trim();
-      if (!/^sk-ant-/.test(v)) return ctx.toast("Ključ treba počinjati sa sk-ant-.");
-      spremi(LS_KLJUC, v); unos.value = "";
+      if (!v.startsWith(prefiks)) return ctx.toast(`Ključ treba počinjati sa ${prefiks}.`);
+      spremi(lsKljuc, v); unos.value = "";
       stanjeKljuca.textContent = `Sačuvan ključ: ${maska(v)}`;
       ctx.toast("API ključ je sačuvan u ovom pregledniku.");
     };
     sacuvaj.onclick = spremiKljuc;
     unos.onkeydown = (e) => { if (e.key === "Enter") spremiKljuc(); };
     const obrisi = h("button", { type: "button", className: "ghost" }, "Obriši ključ");
-    obrisi.onclick = () => { spremi(LS_KLJUC, ""); stanjeKljuca.textContent = `Sačuvan ključ: ${maska("")}`; ctx.toast("Ključ je obrisan."); };
-    const model = h("select", { ariaLabel: "Model" }, ...MODELI.map(([id, naziv]) => h("option", { value: id }, naziv)));
-    model.value = ls(LS_MODEL) || MODELI[0][0];
-    model.onchange = () => { spremi(LS_MODEL, model.value); ctx.toast("Model je sačuvan."); };
-    return h("section", { className: "block stack" }, h("h3", {}, "API ključ i model"), stanjeKljuca,
+    obrisi.onclick = () => { spremi(lsKljuc, ""); stanjeKljuca.textContent = `Sačuvan ključ: ${maska("")}`; ctx.toast("Ključ je obrisan."); };
+    const model = h("select", { ariaLabel: "Model" }, ...modeli.map(([id, naziv]) => h("option", { value: id }, naziv)));
+    model.value = ls(lsModel) || modeli[0][0];
+    model.onchange = () => { spremi(lsModel, model.value); ctx.toast("Model je sačuvan."); };
+    return h("section", { className: "block stack" }, h("h3", {}, "AI davatelj, API ključ i model"), h("label", {}, "Davatelj", davatelj), stanjeKljuca,
       h("label", {}, "Novi ključ", h("div", { className: "alati" }, unos, prikazi)),
-      h("div", { className: "alati" }, sacuvaj, obrisi), h("label", {}, "Model", model));
+      h("div", { className: "alati" }, sacuvaj, obrisi), h("label", {}, "Model", model),
+      h("p", { className: "note" }, "Ključevi se čuvaju samo u ovom pregledniku. Dokumenti se šalju izabranom davatelju (Anthropic ili Google)."));
   }
 
   // ---- podtab: pravila ----
@@ -176,7 +184,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const prijavi = (t: string): void => { st.status = t; status.textContent = t; };
 
     const aiProvjera = async (nalazi: Nalaz[] | null): Promise<void> => {
-      const kljuc = ls(LS_KLJUC);
+      const g = jeGemini(), kljuc = ls(g ? LS_GKLJUC : LS_KLJUC);
       if (!kljuc) { st.pod = "kljuc"; crtaj(); return ctx.toast("Prvo sačuvaj API ključ."); }
       kontrola = new AbortController();
       const start = Date.now();
@@ -188,7 +196,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       const aktivna = pravila.filter((p) => p.a);
       const sistem = aktivna.length ? `${SISTEM}\n\nPravila korisnika:\n${aktivna.map((p, i) => `${i + 1}. ${p.t}`).join("\n")}` : SISTEM;
       prijavi(`Šaljem ${Math.round(korisnik.length / 1000)}k znakova AI provjeri (${aktivna.length} pravila)…`);
-      const tekst = (await pitajClaude({ kljuc, model: ls(LS_MODEL) || MODELI[0][0], sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
+      const tekst = (await (g ? pitajGemini : pitajClaude)({ kljuc, model: g ? ls(LS_GMODEL) || GEMINI_MODELI[0][0] : ls(LS_MODEL) || MODELI[0][0], sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
       st.ai = tekst; aiEl.textContent = tekst; aiEl.hidden = false;
       prijavi(`AI provjera gotova za ${Math.round((Date.now() - start) / 1000)} s.`);
       spremi(LS_ISTORIJA, JSON.stringify([{ vrijeme: new Date().toLocaleString("bs"), fajlovi: st.fajlovi.map((f) => f.name).join(", ").slice(0, 120), tekst }, ...citajIstoriju()].slice(0, 5)));
