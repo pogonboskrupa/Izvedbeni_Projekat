@@ -64,14 +64,15 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     davatelj.onchange = () => { spremi(LS_DAV, davatelj.value); crtaj(); ctx.toast("AI davatelj je sačuvan."); };
     const g = jeGemini();
     const lsKljuc = g ? LS_GKLJUC : LS_KLJUC, lsModel = g ? LS_GMODEL : LS_MODEL, modeli = g ? GEMINI_MODELI : MODELI, prefiks = g ? "AIza" : "sk-ant-";
-    const unos = h("input", { type: "password", placeholder: g ? "AIza…" : "sk-ant-…", autocomplete: "off", ariaLabel: "API ključ" });
+    const unos = h("input", { type: "password", placeholder: g ? "Gemini API ključ" : "sk-ant-…", autocomplete: "off", ariaLabel: "API ključ" });
     const stanjeKljuca = h("p", { className: "note" }, `Sačuvan ključ: ${maska(ls(lsKljuc))}`);
     const prikazi = h("button", { type: "button", className: "ghost" }, "Prikaži");
     prikazi.onclick = () => { unos.type = unos.type === "password" ? "text" : "password"; prikazi.textContent = unos.type === "password" ? "Prikaži" : "Sakrij"; };
     const sacuvaj = h("button", { type: "button", className: "primary" }, "Sačuvaj ključ");
     const spremiKljuc = (): void => {
       const v = unos.value.trim();
-      if (!v.startsWith(prefiks)) return ctx.toast(`Ključ treba počinjati sa ${prefiks}.`);
+      // Gemini ključevi nemaju stalan prefiks (novi ne počinju sa „AIza“), pa se provjerava samo oblik.
+      if (g ? !/^[\w.\-]{20,}$/.test(v) : !v.startsWith(prefiks)) return ctx.toast(g ? "Ključ izgleda neispravno (bez razmaka, najmanje 20 znakova)." : `Ključ treba počinjati sa ${prefiks}.`);
       spremi(lsKljuc, v); unos.value = "";
       stanjeKljuca.textContent = `Sačuvan ključ: ${maska(v)}`;
       ctx.toast("API ključ je sačuvan u ovom pregledniku.");

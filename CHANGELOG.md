@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.11.2
+- Gemini ključ se više ne provjerava po prefiksu „AIza“ (novi ključevi ga nemaju); provjerava se samo oblik.
+
 ## 1.11.1
 - Omjer sortimenata: kod lišćara je škart = „Gule“ (uklonjen poseban red „Sitno tehničko“); četinari zadržavaju „Škart“.
 
