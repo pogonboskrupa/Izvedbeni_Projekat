@@ -1,3 +1,5 @@
+import { provjeriKategorizaciju } from "../src/ai/kategorizacija";
+import { citajTabelarni, provjeriTabelarni, provjeriZapisnikKategorije } from "../src/ai/kategorizacijaUnakrsno";
 import { provjeriVlake } from "../src/ai/vlake";
 import { citajZapise, dodajZapis, prepoznajProjekat } from "../src/ai/historija";
 import { uporediOmjer } from "../src/ai/omjerUsporedba";
@@ -299,4 +301,33 @@ test("vlake: stvarni oblik dokumenta (R/B | BROJ VLAKE | DUŽINA) i zaokružen p
   assert.deepEqual(provjeriVlake("v", sa(612, 310)), []); // 306 → 310
   assert.ok(provjeriVlake("v", sa(612, 300)).some((n) => n.ozb === "greška"));
   assert.equal(prepoznajVrstu("Vlake.docx", t), "vlake");
+});
+
+test("kategorizacija: bodovi, zbir i kategorija iz tabela bodovanja", () => {
+  const list = (ukupno: number, kat: string, nagib = 30): string => [
+    "## List: Kateg. izvoz traktorima",
+    "\tRd.br\tElementi\t\t\tStvarni elementi\tBodovi",
+    `\t1\tDistanca privlačenja\t<=500\t\t453\t161`,
+    `\t2\tNagib terena %\t\t\t0.16\t${nagib}`,
+    "\t3\tMasa srednjeg komada\t\t\t0.84\t20",
+    `\t\t\t\t\tUkupno : \t${ukupno}`,
+    `\t\t\t\t\tKategorija :\t${kat}`,
+    "\t\t\t\t\t\t\t\tKATEG.\tI\tII\tIII\tIV\tV",
+    "\t\t\t\t\t\t\t\tBr. Bodova\tdo 180\t181-230\t231-280\t281-330\tiznad 331",
+  ].join("\n");
+  assert.deepEqual(provjeriKategorizaciju("k", list(211, "II(druga)")), []);
+  assert.ok(provjeriKategorizaciju("k", list(250, "II(druga)")).some((n) => /ukupno piše 250/.test(n.poruka)));
+  assert.ok(provjeriKategorizaciju("k", list(211, "III(treća)")).some((n) => /kategorija je II/.test(n.poruka)));
+  assert.ok(provjeriKategorizaciju("k", list(211, "II(druga)", 15)).some((n) => /Nagib terena/.test(n.poruka) && /30 bodova/.test(n.poruka)));
+});
+
+test("tabelarni prikaz i zapisnik se poređe s kategorizacijom", () => {
+  const tab = "IZVOZ DRVNIH SORTIMENATA |\nRd.br | Elementi | Stvarni elementi | Bodovi\n1 | Distanca privlačenja | <=500 | 453 | 161\n2 | Nagib terena % | 16% | 30\nUkupno : | 191\nKategorija : | II(druga)";
+  assert.equal(citajTabelarni(tab)[0]!.elementi.length, 2);
+  assert.deepEqual(provjeriTabelarni("t", tab, []), []);
+  assert.ok(provjeriTabelarni("t", tab.replace("191", "200"), []).some((n) => /ukupno piše 200/.test(n.poruka)));
+  const kat = "## List: Kateg. izvoz traktorima\n\tRd.br\tElementi\t\t\tStvarni elementi\tBodovi\n\t1\tNagib terena %\t\t\t0.16\t30\n\t\t\t\t\tUkupno : \t30\n\t\t\t\t\tKategorija :\tI(prva)\n\t\t\t\t\t\t\t\tKATEG.\tI\tII\tIII\tIV\tV\n\t\t\t\t\t\t\t\tBr. Bodova\tdo 180\t181-230\t231-280\t281-330\tiznad 331";
+  assert.ok(provjeriTabelarni("t", tab, [{ dok: "k", tekst: kat }]).some((n) => /u kategorizaciji/.test(n.poruka)));
+  const zap = "5. Uslovi rada – I faza (sječa)\nx | III(treća)\n6. Uslovi rada za II fazu (izvoz, iznos)\nTraktor | III(treća)\n7. Tehnološki putevi";
+  assert.ok(provjeriZapisnikKategorije("z", zap, [{ dok: "k", tekst: kat }]).some((n) => /kategorizacija daje I,/.test(n.poruka)));
 });

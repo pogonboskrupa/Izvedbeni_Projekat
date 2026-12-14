@@ -1,4 +1,5 @@
 import { strFromU8, unzipSync } from "fflate";
+import { docTekst, xlsTekst } from "./stariFormati";
 
 const unesc = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 const tekstParagrafa = (p: string): string =>
@@ -53,4 +54,4 @@ export function xlsxTekst(bytes: Uint8Array): string {
 }
 
 export const tekstFajla = (ime: string, bytes: Uint8Array): string =>
-  /\.docx$/i.test(ime) ? docxTekst(bytes) : /\.xlsx$/i.test(ime) ? xlsxTekst(bytes) : (() => { throw new Error("Podržani su samo .docx i .xlsx."); })();
+  /\.docx$/i.test(ime) ? docxTekst(bytes) : /\.xlsx$/i.test(ime) ? xlsxTekst(bytes) : /\.xls$/i.test(ime) ? xlsTekst(bytes) : /\.doc$/i.test(ime) ? docTekst(bytes) : (() => { throw new Error("Podržani su .docx, .xlsx, .xls i .doc."); })();

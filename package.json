@@ -1,6 +1,6 @@
 {
   "name": "izvedbeni-projekat",
-  "version": "1.18.2",
+  "version": "1.19.0",
   "private": true,
   "scripts": {
     "typecheck": "tsc -p .",
@@ -8,6 +8,7 @@
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
+    "cfb": "^1.2.2",
     "docx": "^9.16.2",
     "fflate": "^0.8.2"
   },

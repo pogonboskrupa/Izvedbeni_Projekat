@@ -1,5 +1,9 @@
 # Verzije
 
+## 1.19.0
+- Provjera projekata čita i stare formate .xls i .doc (biblioteka cfb; xls = BIFF8, doc = Word 97 tekst).
+- Novi dokumenti kompleta: Kategorizacija (sječa, izvoz traktorom, iznos samaricom, izvoz animalom): bodovi po elementima prema tabelama bodovanja, zbir bodova i kategorija I–V; Tabelarni prikaz elemenata (izvoz/iznos) se poredi sa vlastitim zbirom i s kategorizacijom; kategorije iz zapisnika (tačke 5 i 6) se porede s kategorizacijom.
+
 ## 1.18.2
 - Vlake: prosječna dužina se zaokružuje na najbliže 10 m (304 → 300, 306 → 310); navedena vrijednost djeljiva sa 10 mora biti jednaka zaokruženom prosjeku, inače greška.
 

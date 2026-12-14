@@ -1,10 +1,10 @@
 import type { Nalaz } from "./racunskeProvjere";
 
-export type Vrsta = "naslovnica" | "rjesenje" | "odluka" | "prijava" | "zapisnik" | "tekstualni" | "omjer" | "vlake" | "taksacija" | "nepoznato";
+export type Vrsta = "naslovnica" | "rjesenje" | "odluka" | "prijava" | "zapisnik" | "tekstualni" | "omjer" | "vlake" | "kategorizacija" | "tabelarni" | "taksacija" | "nepoznato";
 // Komplet dokumentacije odjela; naslovnica, rješenje i odluka su dio kompleta, ali se samo lagano provjeravaju.
 export const LAGANI: readonly Vrsta[] = ["naslovnica", "rjesenje", "odluka"];
 export const KOMPLET: readonly (readonly [Exclude<Vrsta, "nepoznato">, string])[] = [
-  ["naslovnica", "Naslovnica"], ["rjesenje", "Rješenje"], ["odluka", "Odluka"], ["tekstualni", "Tekstualni dio"], ["taksacija", "Taksacioni podaci"], ["omjer", "Omjer sortimenata"], ["vlake", "Vlake"], ["prijava", "Prijava sječe"], ["zapisnik", "Zapisnik"],
+  ["naslovnica", "Naslovnica"], ["rjesenje", "Rješenje"], ["odluka", "Odluka"], ["tekstualni", "Tekstualni dio"], ["taksacija", "Taksacioni podaci"], ["omjer", "Omjer sortimenata"], ["vlake", "Vlake"], ["kategorizacija", "Kategorizacija"], ["tabelarni", "Tabelarni prikaz elemenata"], ["prijava", "Prijava sječe"], ["zapisnik", "Zapisnik"],
 ];
 export const nazivVrste = (v: Vrsta): string => KOMPLET.find(([id]) => id === v)?.[1] ?? "Nepoznat dokument";
 
@@ -15,6 +15,8 @@ const bez = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[̀
 export function prepoznajVrstu(naziv: string, tekst: string): Vrsta {
   const ime = bez(naziv).replace(/\.(docx|xlsx)$/, "").replace(/[^a-z0-9]+/g, " "), glava = bez(tekst.slice(0, 1500)), sve = bez(tekst);
   if (/\bnaslovn/.test(ime)) return "naslovnica";
+  if (/tabelarn/.test(ime) || /tabelarni prikaz elemenata/.test(glava)) return "tabelarni";
+  if (/\bkateg/.test(ime) || /kategorizacija uslova rada/.test(glava)) return "kategorizacija";
   if (/\brjesen/.test(ime) || /^\s*rjesenje\b/.test(glava)) return "rjesenje";
   if (/\bodluk/.test(ime) || /^\s*(o\s?d\s?l\s?u\s?k\s?a)\b/.test(glava)) return "odluka";
   if (/\bvlak/.test(ime) || /^.{0,200}(spisak|popis|pregled)\s+(svih\s+)?(traktorskih\s+)?vlaka/s.test(glava)) return "vlake";

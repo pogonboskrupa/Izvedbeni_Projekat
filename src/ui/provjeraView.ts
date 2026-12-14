@@ -1,5 +1,7 @@
 import { MODELI, pitajClaude } from "../ai/claude";
 import { citajZapise, dodajZapis, prepoznajProjekat, type Zapis } from "../ai/historija";
+import { provjeriKategorizaciju } from "../ai/kategorizacija";
+import { provjeriTabelarni, provjeriZapisnikKategorije } from "../ai/kategorizacijaUnakrsno";
 import { provjeriVlake } from "../ai/vlake";
 import { uporediOmjer } from "../ai/omjerUsporedba";
 import { KOMPLET, LAGANI, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
@@ -16,6 +18,8 @@ import { stavkeOdjela, zbirOdjela } from "./odjel";
 import { odsjekTekst } from "./tekstView";
 
 const LS_KLJUC = "izvedbeni.apikljuc", LS_PRAVILA = "izvedbeni.provjera", LS_MODEL = "izvedbeni.model", LS_ISTORIJA = "izvedbeni.provjere", LS_GKLJUC = "izvedbeni.geminikljuc", LS_GMODEL = "izvedbeni.geminimodel", LS_DAV = "izvedbeni.davatelj";
+// Dokumenti s vlastitom provjerom (opći provjeravač zbirova bi davao lažne nalaze).
+const VLASTITE: readonly Vrsta[] = ["kategorizacija", "tabelarni", "vlake"];
 const jeGemini = (): boolean => ls(LS_DAV) === "gemini";
 const MAX_ZNAKOVA = 600_000;
 const ls = (k: string): string => { try { return localStorage.getItem(k) ?? ""; } catch { return ""; } };
@@ -30,7 +34,7 @@ const citajPravila = (): Pravilo[] => {
 const citajIstoriju = (): Zapis[] => citajZapise(ls(LS_ISTORIJA));
 const kb = (n: number): string => `${Math.max(1, Math.round(n / 1024))} KB`;
 
-const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel). Projekat čine: naslovnica, rješenje, odluka, taksacioni podaci, omjer sortimenata, vlake (spisak svih vlaka s dužinama; prosječna dužina = zbir dužina u metrima / broj vlaka), tekstualni dio, prijava sječe i zapisnik. Nazivi variraju (npr. „Omjer“, „Omjer sort.“, „Omjer sortimenata“), pa dokument prepoznaj po sadržaju; atribut vrsta je samo procjena aplikacije. Naslovnica, rješenje i odluka su uglavnom formalni: provjeri samo odjel, GJ, datume i očite greške i, ako su priloženi, kontrolne podatke iz aplikacije.
+const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel). Projekat čine: naslovnica, rješenje, odluka, taksacioni podaci, omjer sortimenata, kategorizacija uslova rada (sječa, izvoz, iznos; bodovi → kategorija I–V, upisuje se u zapisnik, može se raditi po transportnim zonama), tabelarni prikaz elemenata, vlake (spisak svih vlaka s dužinama; prosječna dužina = zbir dužina u metrima / broj vlaka), tekstualni dio, prijava sječe i zapisnik. Nazivi variraju (npr. „Omjer“, „Omjer sort.“, „Omjer sortimenata“), pa dokument prepoznaj po sadržaju; atribut vrsta je samo procjena aplikacije. Naslovnica, rješenje i odluka su uglavnom formalni: provjeri samo odjel, GJ, datume i očite greške i, ako su priloženi, kontrolne podatke iz aplikacije.
 Pronađi stvarne greške: računske (zbirovi, procenti, m³/ha, stabla/ha, intenzitet), nedosljednosti između dokumenata i unutar njih (broj odjela, GJ, odsjek, površina, gazdinska klasa, mase, broj stabala, godine), tekst koji je očito preostao iz drugog odjela, te očite pravopisne i terminološke greške.
 Odgovaraj na bosanskom. Za svaku grešku napiši: dokument, mjesto (poglavlje/tabela), šta piše, šta bi trebalo biti i zašto. Poredaj od najozbiljnije. Ako nisi siguran, označi "provjeriti" i objasni sumnju. Ne izmišljaj greške; ako nešto izgleda u redu, nemoj to navoditi. Na kraju daj kratak sažetak (broj grešaka po ozbiljnosti).
 Pravila korisnika ispod imaju prednost: opisuju na šta posebno paziti i šta se na prvi pogled čini nelogičnim, a ispravno je.`;
@@ -171,7 +175,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
   // ---- podtab: provjera ----
   function provjeraPod(): HTMLElement {
     const dodajFajlove = (lista: Iterable<File>): void => {
-      const dobri = [...lista].filter((f) => /\.(docx|xlsx)$/i.test(f.name));
+      const dobri = [...lista].filter((f) => /\.(docx|xlsx|xls|doc)$/i.test(f.name));
       st.fajlovi = [...st.fajlovi.filter((x) => !dobri.some((d) => d.name === x.name)), ...dobri]; st.nalazi = null; crtaj();
       void odredi(dobri);
     };
@@ -181,9 +185,9 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       }
       crtaj();
     };
-    const unos = h("input", { type: "file", multiple: true, accept: ".docx,.xlsx" });
+    const unos = h("input", { type: "file", multiple: true, accept: ".docx,.xlsx,.doc,.xls" });
     unos.onchange = () => { dodajFajlove(unos.files ?? []); };
-    const zona = h("div", { className: "ai-zona" }, h("div", {}, "Prevuci .docx / .xlsx ovdje"), unos);
+    const zona = h("div", { className: "ai-zona" }, h("div", {}, "Prevuci .docx / .xlsx / .doc / .xls ovdje"), unos);
     zona.ondragover = (e) => { e.preventDefault(); zona.classList.add("preko"); };
     zona.ondragleave = () => zona.classList.remove("preko");
     zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("preko"); dodajFajlove(e.dataTransfer?.files ?? []); };
@@ -211,7 +215,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
         ukloni.onclick = () => { st.fajlovi = st.fajlovi.filter((_, j) => j !== i); st.nalazi = null; crtaj(); };
         const stanje = !n ? h("span", { className: "bedz" }, "nije provjeren") : svi.length ? h("span", { className: "alati" }, h("span", { className: `bedz ${gf ? "greska" : "ok"}` }, `${gf} grešaka`), h("span", { className: `bedz ${uf ? "upoz" : "ok"}` }, `${uf} upozorenja`)) : h("span", { className: "bedz ok" }, "bez nalaza");
         return h("section", { className: "block stack pv-fajl" },
-          h("div", { className: "blockhead" }, h("span", { className: "ai-fajl" }, `${/\.xlsx$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), h("span", { className: `bedz vrsta${st.vrste[f.name] === "nepoznato" ? " upoz" : ""}` }, nazivVrste(st.vrste[f.name] ?? "nepoznato")), stanje, ukloni),
+          h("div", { className: "blockhead" }, h("span", { className: "ai-fajl" }, `${/\.xlsx?$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), h("span", { className: `bedz vrsta${st.vrste[f.name] === "nepoznato" ? " upoz" : ""}` }, nazivVrste(st.vrste[f.name] ?? "nepoznato")), stanje, ukloni),
           ...(lista.length ? [h("ul", { className: "nalazi" }, ...lista.map((x) => h("li", { className: x.ozb === "greška" ? "greska" : "upoz" }, h("span", { className: `bedz ${x.ozb === "greška" ? "greska" : "upoz"}` }, x.ozb), h("span", {}, x.poruka))))]
             : n ? [h("p", { className: "note" }, svi.length ? "Nema nalaza za izabrani filter." : "Računske provjere nisu našle ništa u ovom fajlu.")] : []));
       });
@@ -250,7 +254,10 @@ export function provjeraView(ctx: Ctx): HTMLElement {
         return stavke.length ? uporediOmjer(d.dok, odjelList ?? d.tekst, zbirOdjela(ctx, stavke), ctx.odsjek.odjel) : [];
       }) : [];
       const vlake = procitano.filter((d) => st.vrste[d.dok] === "vlake").flatMap((d) => provjeriVlake(d.dok, d.tekst));
-      const nalazi = [...omjeri, ...vlake, ...procitano.flatMap((d) => (LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
+      const odVrste = (v: Vrsta): { dok: string; tekst: string }[] => procitano.filter((d) => st.vrste[d.dok] === v);
+      const kateg = [...odVrste("kategorizacija").flatMap((d) => provjeriKategorizaciju(d.dok, d.tekst)), ...odVrste("tabelarni").flatMap((d) => provjeriTabelarni(d.dok, d.tekst, odVrste("kategorizacija"))),
+        ...odVrste("zapisnik").flatMap((d) => provjeriZapisnikKategorije(d.dok, d.tekst, odVrste("kategorizacija")))];
+      const nalazi = [...omjeri, ...vlake, ...kateg, ...procitano.flatMap((d) => (VLASTITE.includes(st.vrste[d.dok] ?? "nepoznato") ? [] : LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
       st.nalazi = nalazi; crtajNalaze();
       return nalazi;
     };
@@ -280,7 +287,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       prijavi(`AI provjera gotova za ${Math.round((Date.now() - start) / 1000)} s.`);
     };
     const pokreniAkciju = (a: "racun" | "ai" | "sve") => async (): Promise<void> => {
-      if (!st.fajlovi.length) return ctx.toast("Dodaj bar jedan .docx ili .xlsx fajl.");
+      if (!st.fajlovi.length) return ctx.toast("Dodaj bar jedan .docx, .xlsx, .doc ili .xls fajl.");
       zauzet(true);
       try {
         let nalazi: Nalaz[] | null = st.nalazi;

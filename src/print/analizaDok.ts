@@ -28,6 +28,7 @@ export function preporuke(n: readonly Nalaz[], nedostaje: readonly string[]): st
     if (/zaglavlj/i.test(p)) out.add("Uskladiti zaglavlje dokumenta (logo, naziv obrasca, revizija, broj stranice, oznaka) s uzorkom.");
     if (/redovi iznad daju|zbir|ne slaže|razlik/i.test(p)) out.add("Provjeriti zbrojeve i preračunati ukupne vrijednosti; ispraviti pogrešne zbirove.");
     if (/\[vlake\]/.test(p)) out.add("Provjeriti spisak vlaka: dužine, broj vlaka i prosječnu dužinu (zbir dužina u metrima / broj vlaka).");
+    if (/\[kategorizacija\]|\[tabelarni prikaz\]|\[zapisnik\/kategorizacija\]/.test(p)) out.add("Provjeriti kategorizaciju uslova rada: bodove po elementima, zbir bodova i kategoriju (I–V) te uskladiti kategorije u tabelarnom prikazu i zapisniku.");
     if (/\[odluka\]/.test(p)) out.add("Provjeriti odluku: odjel, gospodarsku jedinicu, datum i neispunjena polja.");
     if (/odsjek|površin|gazdinsk/i.test(p) && !/oblik/.test(p)) out.add("Uskladiti podatke o odsjecima (površine, gazdinske klase) s podacima u aplikaciji.");
     if (/Tekst kojeg nema u uzorku/.test(p)) out.add("Provjeriti tekstove koji nisu u uzorku: promjenjivi podaci su očekivani, ostalo ukloniti ili uskladiti.");
