@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.18.0
+- Provjera projekata: dokument „Vlake“ (spisak svih vlaka s dužinama) je dio kompleta. Provjerava se da je prosječna dužina vlake = zbir dužina u metrima / broj vlaka, zatim ukupna dužina, navedeni broj vlaka, dužine ≤ 0, duplikati i moguća jedinica km. Ispravljeno čitanje praznih ćelija („ | | “) u tabelama.
+
 ## 1.17.0
 - „Istorija“ je preimenovana u „Historija pregleda“. Svaka provjera (računska, AI ili obje) se bilježi s vremenom, prepoznatim projektom (odjel i G.J. iz sadržaja dokumenata, a ako ih nema, iz aplikacije), načinom i modelom, popisom fajlova s vrstom, brojem grešaka i upozorenja, nalazima i AI tekstom. Filter, brisanje pojedinog zapisa ili svega; čuva se zadnjih 25.
 

@@ -1,5 +1,6 @@
 import { MODELI, pitajClaude } from "../ai/claude";
 import { citajZapise, dodajZapis, prepoznajProjekat, type Zapis } from "../ai/historija";
+import { provjeriVlake } from "../ai/vlake";
 import { uporediOmjer } from "../ai/omjerUsporedba";
 import { KOMPLET, LAGANI, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
 import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
@@ -29,7 +30,7 @@ const citajPravila = (): Pravilo[] => {
 const citajIstoriju = (): Zapis[] => citajZapise(ls(LS_ISTORIJA));
 const kb = (n: number): string => `${Math.max(1, Math.round(n / 1024))} KB`;
 
-const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel). Projekat čine: naslovnica, rješenje, odluka, taksacioni podaci, omjer sortimenata, tekstualni dio, prijava sječe i zapisnik. Nazivi variraju (npr. „Omjer“, „Omjer sort.“, „Omjer sortimenata“), pa dokument prepoznaj po sadržaju; atribut vrsta je samo procjena aplikacije. Naslovnica, rješenje i odluka su uglavnom formalni: provjeri samo odjel, GJ, datume i očite greške i, ako su priloženi, kontrolne podatke iz aplikacije.
+const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel). Projekat čine: naslovnica, rješenje, odluka, taksacioni podaci, omjer sortimenata, vlake (spisak svih vlaka s dužinama; prosječna dužina = zbir dužina u metrima / broj vlaka), tekstualni dio, prijava sječe i zapisnik. Nazivi variraju (npr. „Omjer“, „Omjer sort.“, „Omjer sortimenata“), pa dokument prepoznaj po sadržaju; atribut vrsta je samo procjena aplikacije. Naslovnica, rješenje i odluka su uglavnom formalni: provjeri samo odjel, GJ, datume i očite greške i, ako su priloženi, kontrolne podatke iz aplikacije.
 Pronađi stvarne greške: računske (zbirovi, procenti, m³/ha, stabla/ha, intenzitet), nedosljednosti između dokumenata i unutar njih (broj odjela, GJ, odsjek, površina, gazdinska klasa, mase, broj stabala, godine), tekst koji je očito preostao iz drugog odjela, te očite pravopisne i terminološke greške.
 Odgovaraj na bosanskom. Za svaku grešku napiši: dokument, mjesto (poglavlje/tabela), šta piše, šta bi trebalo biti i zašto. Poredaj od najozbiljnije. Ako nisi siguran, označi "provjeriti" i objasni sumnju. Ne izmišljaj greške; ako nešto izgleda u redu, nemoj to navoditi. Na kraju daj kratak sažetak (broj grešaka po ozbiljnosti).
 Pravila korisnika ispod imaju prednost: opisuju na šta posebno paziti i šta se na prvi pogled čini nelogičnim, a ispravno je.`;
@@ -248,7 +249,8 @@ export function provjeraView(ctx: Ctx): HTMLElement {
         const stavke = stavkeOdjela(ctx);
         return stavke.length ? uporediOmjer(d.dok, odjelList ?? d.tekst, zbirOdjela(ctx, stavke), ctx.odsjek.odjel) : [];
       }) : [];
-      const nalazi = [...omjeri, ...procitano.flatMap((d) => (LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
+      const vlake = procitano.filter((d) => st.vrste[d.dok] === "vlake").flatMap((d) => provjeriVlake(d.dok, d.tekst));
+      const nalazi = [...omjeri, ...vlake, ...procitano.flatMap((d) => (LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
       st.nalazi = nalazi; crtajNalaze();
       return nalazi;
     };

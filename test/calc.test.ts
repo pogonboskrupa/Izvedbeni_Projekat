@@ -1,3 +1,4 @@
+import { provjeriVlake } from "../src/ai/vlake";
 import { citajZapise, dodajZapis, prepoznajProjekat } from "../src/ai/historija";
 import { uporediOmjer } from "../src/ai/omjerUsporedba";
 import { docxTekst } from "../src/ai/izvuciTekst";
@@ -276,4 +277,15 @@ test("historija: prepoznaje projekat iz dokumenata i čuva zadnjih 25", () => {
   for (let i = 0; i < 30; i++) raw = dodajZapis(raw, { vrijeme: String(i), iso: String(i), projekat: p, nacin: "AI", model: "", fajlovi: [], greske: 0, upozorenja: 0, nalazi: [], ai: "x" });
   assert.equal(citajZapise(raw).length, 25);
   assert.equal(citajZapise(JSON.stringify([{ vrijeme: "1.1.", fajlovi: "a.docx, b.xlsx", tekst: "t" }]))[0]!.fajlovi.length, 2);
+});
+
+test("vlake: prosjek = zbir dužina / broj vlaka", () => {
+  const ok = "VLAKE odjel 44/1\nR.br. | Naziv vlake | Dužina (m)\n1 | V-1 | 350\n2 | V-2 | 450\n3 | V-3 | 100\nUkupno | | 900\nProsječna dužina vlake | | 300";
+  assert.deepEqual(provjeriVlake("v.docx", ok), []);
+  const lose = ok.replace("| 300", "| 250").replace("Ukupno | | 900", "Ukupno | | 950");
+  const n = provjeriVlake("v.docx", lose);
+  assert.ok(n.some((x) => /Prosječna dužina vlake piše 250,0 m.*daje 300,0 m/.test(x.poruka)));
+  assert.ok(n.some((x) => /Ukupna dužina piše 950,0 m.*900,0 m/.test(x.poruka)));
+  assert.ok(provjeriVlake("v.docx", "1\tV-1\t0,35\n2\tV-2\t0,45").some((x) => /kilometrima/.test(x.poruka)));
+  assert.equal(prepoznajVrstu("Vlake.xlsx", ""), "vlake");
 });

@@ -37,7 +37,7 @@ export function citajOmjer(tekst: string): { odjel: string | null; blokovi: Blok
       continue;
     }
     if (!trenutni) continue;
-    const c = l.split(/\t| \| /).map((x) => x.trim()).filter((x) => x !== "");
+    const c = l.split(/\t| \|(?= |$)/).map((x) => x.trim()).filter((x) => x !== "");
     const i = c.findIndex((x) => /[A-Za-zČĆŠŽĐčćšžđ]/.test(x) && !/^(rb|asortiman|kolicina|realizacija|razlika)/.test(bez(x)));
     if (i < 0) continue;
     const q = c.slice(i + 1).map(broj).find((x) => x !== null);

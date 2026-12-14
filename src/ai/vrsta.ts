@@ -1,10 +1,10 @@
 import type { Nalaz } from "./racunskeProvjere";
 
-export type Vrsta = "naslovnica" | "rjesenje" | "odluka" | "prijava" | "zapisnik" | "tekstualni" | "omjer" | "taksacija" | "nepoznato";
+export type Vrsta = "naslovnica" | "rjesenje" | "odluka" | "prijava" | "zapisnik" | "tekstualni" | "omjer" | "vlake" | "taksacija" | "nepoznato";
 // Komplet dokumentacije odjela; naslovnica, rješenje i odluka su dio kompleta, ali se samo lagano provjeravaju.
 export const LAGANI: readonly Vrsta[] = ["naslovnica", "rjesenje", "odluka"];
 export const KOMPLET: readonly (readonly [Exclude<Vrsta, "nepoznato">, string])[] = [
-  ["naslovnica", "Naslovnica"], ["rjesenje", "Rješenje"], ["odluka", "Odluka"], ["tekstualni", "Tekstualni dio"], ["taksacija", "Taksacioni podaci"], ["omjer", "Omjer sortimenata"], ["prijava", "Prijava sječe"], ["zapisnik", "Zapisnik"],
+  ["naslovnica", "Naslovnica"], ["rjesenje", "Rješenje"], ["odluka", "Odluka"], ["tekstualni", "Tekstualni dio"], ["taksacija", "Taksacioni podaci"], ["omjer", "Omjer sortimenata"], ["vlake", "Vlake"], ["prijava", "Prijava sječe"], ["zapisnik", "Zapisnik"],
 ];
 export const nazivVrste = (v: Vrsta): string => KOMPLET.find(([id]) => id === v)?.[1] ?? "Nepoznat dokument";
 
@@ -17,6 +17,7 @@ export function prepoznajVrstu(naziv: string, tekst: string): Vrsta {
   if (/\bnaslovn/.test(ime)) return "naslovnica";
   if (/\brjesen/.test(ime) || /^\s*rjesenje\b/.test(glava)) return "rjesenje";
   if (/\bodluk/.test(ime) || /^\s*(o\s?d\s?l\s?u\s?k\s?a)\b/.test(glava)) return "odluka";
+  if (/\bvlak/.test(ime) || /^.{0,200}(spisak|popis|pregled)\s+(svih\s+)?(traktorskih\s+)?vlaka/s.test(glava)) return "vlake";
   if (/zapisnik/.test(ime) || /zapisnik o pregledu/.test(glava)) return "zapisnik";
   if (/prijav/.test(ime) || /prijava sjece/.test(glava)) return "prijava";
   if (/\bomjer|\bsortim|\bsort\b/.test(ime) || /kvalitetni omjer/.test(sve)) return "omjer";
