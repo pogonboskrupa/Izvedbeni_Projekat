@@ -20,7 +20,7 @@ export function citajVlake(tekst: string): Vlake {
     if (h >= 0 && !PROSJEK.test(k) && !/^(ukupno|suma)/.test(bez(c[0] ?? ""))) { kol = h; km = /\(\s*km\s*\)|\bkm\b/.test(bez(c[h]!)); continue; }
     const prvi = bez(c.find((x) => x) ?? "");
     const brojevi = c.map((x, i) => ({ i, n: broj(x) })).filter((x) => x.n !== null && /\d/.test(c[x.i]!));
-    if (PROSJEK.test(k)) { const n = [...brojevi].pop()?.n ?? broj(/(\d[\d.,]*)\s*m\b/.exec(l)?.[1] ?? "") ; if (n != null) prosjek = n; continue; }
+    if (PROSJEK.test(k)) { const n = [...brojevi].pop()?.n ?? broj(/(\d[\d.,]*)\s*(?:m\b|met)/.exec(l)?.[1] ?? "") ; if (n != null) prosjek = n; continue; }
     if (UKUPNO.test(prvi) || /ukupn\w*\s+(broj|duzin)/.test(k)) {
       if (/broj/.test(k) && brojevi.length) brojNaveden = [...brojevi].pop()!.n;
       else if (brojevi.length) ukupno = [...brojevi].pop()!.n;
@@ -49,7 +49,9 @@ export function provjeriVlake(dok: string, tekst: string): Nalaz[] {
   for (const s of v.stavke) { const k = bez(s.naziv); if (vidjeno.has(k)) nal("upozorenje", `Vlaka „${s.naziv}“ se pojavljuje više puta u spisku.`); vidjeno.add(k); }
   if (v.brojNaveden !== null && v.brojNaveden !== n) nal("greška", `Navedeno je ${f(v.brojNaveden, 0)} vlaka, a u spisku ih je ${n}.`);
   if (v.ukupno !== null && Math.abs(v.ukupno * mul - zbir) > 1) nal("greška", `Ukupna dužina piše ${f(v.ukupno * mul)} m, a zbir dužina iz spiska je ${f(zbir)} m.`);
-  if (v.prosjek !== null && Math.abs(v.prosjek * mul - pros) > 1) nal("greška", `Prosječna dužina vlake piše ${f(v.prosjek * mul)} m, a zbir ${f(zbir)} m podijeljen s ${n} vlaka daje ${f(pros)} m.`);
+  // Prosjek se u dokumentima zaokružuje (npr. 346,9 → 350 m): do 5 m razlike je prihvatljivo ako je navedena vrijednost zaokružena na 5 m.
+  const tol = v.prosjek !== null && (v.prosjek * mul) % 5 === 0 ? 5 : 1;
+  if (v.prosjek !== null && Math.abs(v.prosjek * mul - pros) > tol) nal("greška", `Prosječna dužina vlake piše ${f(v.prosjek * mul)} m, a zbir ${f(zbir)} m podijeljen s ${n} vlaka daje ${f(pros)} m.`);
   if (v.prosjek === null) nal("upozorenje", `Prosječna dužina vlake nije navedena; iz spiska: ${f(zbir)} m / ${n} = ${f(pros)} m.`);
   return out;
 }

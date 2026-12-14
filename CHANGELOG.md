@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.18.1
+- Vlake prema stvarnom uzorku: čita se rečenica „Prosječna dužina vlaka iznosi: 350 metara.“; zaokružen prosjek (do 5 m razlike kad je navedena vrijednost djeljiva sa 5) se ne prijavljuje kao greška.
+
 ## 1.18.0
 - Provjera projekata: dokument „Vlake“ (spisak svih vlaka s dužinama) je dio kompleta. Provjerava se da je prosječna dužina vlake = zbir dužina u metrima / broj vlaka, zatim ukupna dužina, navedeni broj vlaka, dužine ≤ 0, duplikati i moguća jedinica km. Ispravljeno čitanje praznih ćelija („ | | “) u tabelama.
 

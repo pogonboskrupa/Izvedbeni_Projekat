@@ -289,3 +289,10 @@ test("vlake: prosjek = zbir dužina / broj vlaka", () => {
   assert.ok(provjeriVlake("v.docx", "1\tV-1\t0,35\n2\tV-2\t0,45").some((x) => /kilometrima/.test(x.poruka)));
   assert.equal(prepoznajVrstu("Vlake.xlsx", ""), "vlake");
 });
+
+test("vlake: stvarni oblik dokumenta (R/B | BROJ VLAKE | DUŽINA) i zaokružen prosjek", () => {
+  const t = "DUŽINA TRAKTORSKIH VLAKA\nR/B | BROJ VLAKE | DUŽINA ( m )\n1. | 1 | 420\n2. | 2 | 560\n3. | 2.1 | 110\n4. | 2.2 | 300\nUKUPNO: | 1390\nProsječna dužina vlaka iznosi: 350 metara.";
+  assert.deepEqual(provjeriVlake("Vlake.docx", t), []); // 1390 / 4 = 347,5 ≈ 350
+  assert.ok(provjeriVlake("Vlake.docx", t.replace("350 metara", "400 metara")).some((n) => n.ozb === "greška"));
+  assert.equal(prepoznajVrstu("Vlake.docx", t), "vlake");
+});
