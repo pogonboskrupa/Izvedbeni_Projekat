@@ -121,13 +121,6 @@ export function provjeraView(ctx: Ctx): HTMLElement {
 
   // ---- podtab: provjera ----
   function provjeraPod(): HTMLElement {
-    const popis = h("div", { className: "stack" });
-    const crtajPopis = (): void => popis.replaceChildren(...st.fajlovi.map((f, i) => {
-      const x = h("button", { type: "button", className: "ghost" }, "Ukloni");
-      x.onclick = () => { st.fajlovi = st.fajlovi.filter((_, j) => j !== i); st.nalazi = null; crtaj(); };
-      return h("div", { className: "alati" }, h("span", { className: "ai-fajl" }, `${/\.xlsx$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), x);
-    }));
-    crtajPopis();
     const dodajFajlove = (lista: Iterable<File>): void => {
       const dobri = [...lista].filter((f) => /\.(docx|xlsx)$/i.test(f.name));
       st.fajlovi = [...st.fajlovi.filter((x) => !dobri.some((d) => d.name === x.name)), ...dobri]; st.nalazi = null; crtaj();
@@ -144,24 +137,29 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const status = h("p", { className: "note" }, st.status);
     const nalaziEl = h("div", { className: "stack" }), aiEl = h("pre", { className: "ai-rezultat" }, st.ai);
     aiEl.hidden = !st.ai;
+    // Svaki učitani fajl je kartica, jedna ispod druge; nalazi su odmah ispod fajla na koji se odnose.
     const crtajNalaze = (): void => {
       const n = st.nalazi;
-      if (!n) { nalaziEl.replaceChildren(h("p", { className: "note" }, "Još nema rezultata: dodaj fajlove i pokreni „Računske provjere“.")); return; }
-      const g = n.filter((x) => x.ozb === "greška").length, u = n.length - g;
-      const prikaz = n.filter((x) => st.filter === "sve" || x.ozb === st.filter);
-      const dokumenti = [...new Set(prikaz.map((x) => x.dok))];
       const kartica = (t: string, v: number, klasa: string, f: typeof st.filter): HTMLElement => {
         const k = h("button", { type: "button", className: `pv-stat ${klasa}${st.filter === f ? " aktivna" : ""}` }, h("b", {}, String(v)), h("span", {}, t));
         k.onclick = () => { st.filter = f; crtajNalaze(); };
         return k;
       };
-      nalaziEl.replaceChildren(
-        h("div", { className: "pv-stats" }, kartica("svih nalaza", n.length, "", "sve"), kartica("grešaka", g, g ? "greska" : "ok", "greška"), kartica("upozorenja", u, u ? "upoz" : "ok", "upozorenje")),
-        ...(prikaz.length ? [h("div", { className: "pv-dok" }, ...dokumenti.map((d) => {
-          const lista = prikaz.filter((x) => x.dok === d);
-          return h("details", { className: "block pv-kartica", open: true }, h("summary", {}, h("b", {}, d), h("span", { className: "bedz" }, String(lista.length))),
-            h("ul", { className: "nalazi" }, ...lista.map((x) => h("li", { className: x.ozb === "greška" ? "greska" : "upoz" }, h("span", { className: `bedz ${x.ozb === "greška" ? "greska" : "upoz"}` }, x.ozb), h("span", {}, x.poruka)))));
-        }))] : [h("p", { className: "note" }, n.length ? "Nema nalaza za izabrani filter." : "Računske provjere nisu našle ništa. Ako AI provjera ne radi, provjeri da li je fajl čitljiv.")]));
+      const g = n ? n.filter((x) => x.ozb === "greška").length : 0, u = n ? n.length - g : 0;
+      const sazetak = n ? [h("div", { className: "pv-stats" }, kartica("svih nalaza", n.length, "", "sve"), kartica("grešaka", g, g ? "greska" : "ok", "greška"), kartica("upozorenja", u, u ? "upoz" : "ok", "upozorenje"))] : [];
+      const kartice = st.fajlovi.map((f, i) => {
+        const svi = n ? n.filter((x) => x.dok === f.name) : [];
+        const lista = svi.filter((x) => st.filter === "sve" || x.ozb === st.filter);
+        const gf = svi.filter((x) => x.ozb === "greška").length, uf = svi.length - gf;
+        const ukloni = h("button", { type: "button", className: "ghost" }, "Ukloni");
+        ukloni.onclick = () => { st.fajlovi = st.fajlovi.filter((_, j) => j !== i); st.nalazi = null; crtaj(); };
+        const stanje = !n ? h("span", { className: "bedz" }, "nije provjeren") : svi.length ? h("span", { className: "alati" }, h("span", { className: `bedz ${gf ? "greska" : "ok"}` }, `${gf} grešaka`), h("span", { className: `bedz ${uf ? "upoz" : "ok"}` }, `${uf} upozorenja`)) : h("span", { className: "bedz ok" }, "bez nalaza");
+        return h("section", { className: "block stack pv-fajl" },
+          h("div", { className: "blockhead" }, h("span", { className: "ai-fajl" }, `${/\.xlsx$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), stanje, ukloni),
+          ...(lista.length ? [h("ul", { className: "nalazi" }, ...lista.map((x) => h("li", { className: x.ozb === "greška" ? "greska" : "upoz" }, h("span", { className: `bedz ${x.ozb === "greška" ? "greska" : "upoz"}` }, x.ozb), h("span", {}, x.poruka))))]
+            : n ? [h("p", { className: "note" }, svi.length ? "Nema nalaza za izabrani filter." : "Računske provjere nisu našle ništa u ovom fajlu.")] : []));
+      });
+      nalaziEl.replaceChildren(...sazetak, ...(kartice.length ? kartice : [h("p", { className: "note" }, "Još nema fajlova: dodaj ih gore.")]));
     };
     crtajNalaze();
 
@@ -230,15 +228,11 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const kopija = dugme("Kopiraj AI rezultat", "ghost");
     kopija.onclick = () => void kopiraj(aiEl.textContent ?? "", kopija);
 
-    return h("div", { className: "pv-grid" },
-      h("div", { className: "stack pv-lijevo" },
-        h("section", { className: "block stack" }, h("h3", {}, "1. Fajlovi projekta"), zona, popis,
-          h("label", { className: "inline" }, saPodacima, ` uporedi s podacima odjela ${ctx.odsjek.odjel} iz aplikacije`)),
-        h("section", { className: "block stack" }, h("h3", {}, "2. Provjera"),
-          h("div", { className: "alati" }, bRacun, bAi, bSve, bStop), status)),
-      h("div", { className: "stack pv-desno" },
-        h("section", { className: "block stack" }, h("h3", {}, "Računske provjere (bez AI-ja)"), nalaziEl),
-        h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, "AI provjera"), kopija), aiEl)));
+    return h("div", { className: "stack" },
+      h("section", { className: "block stack pv-vrh" }, h("h3", {}, "Provjera fajlova"), zona,
+        h("div", { className: "alati" }, bRacun, bAi, bSve, bStop, h("label", { className: "inline" }, saPodacima, ` uporedi s podacima odjela ${ctx.odsjek.odjel} iz aplikacije`)), status),
+      h("h3", {}, "Nalazi po fajlovima"), nalaziEl,
+      h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, "AI provjera"), kopija), aiEl));
   }
 
   crtaj();

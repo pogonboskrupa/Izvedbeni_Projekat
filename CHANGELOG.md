@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.12.1
+- Provjera projekata: gore „Provjera fajlova“ (upload + dugmad), ispod nalazi po fajlovima — svaki fajl je kartica jedna ispod druge s nalazima odmah ispod njega, brojačem grešaka/upozorenja i dugmetom Ukloni.
+
 ## 1.12.0
 - Provjera projekata: širi prikaz (do 1900 px), dvije kolone (fajlovi i akcije lijevo, rezultati desno), kartice sa brojem nalaza (klik filtrira greške/upozorenja), nalazi po dokumentu u karticama jedna pored druge, veći AI rezultat.
 
