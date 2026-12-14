@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.9
+- Provjera projekata redizajnirana: podtabovi Provjera, Pravila, API ključ, Istorija. Ugrađene računske provjere (zbirovi tabela, m³/ha i stabla/ha, procenti, intenzitet, štete 3 %, površine i GK, ostaci iz drugog odjela/GJ, upoređivanje s aplikacijom) rade bez AI-ja i šalju se AI-ju kao već pronađeno. API ključ ima dugme Sačuvaj i Obriši.
+
 ## 1.8.1
 - Taksacioni podaci: doznaka vrste koje nema u stanju pred sječu daje jasno upozorenje; poslije sječe je 0, a ćelije (i intenzitet, normale) su obojene samo na ekranu, nikad u štampi.
 - Provjera projekata: prevlačenje fajlova i popis s uklanjanjem, uključivanje/isključivanje pravila, prekid provjere, istorija zadnjih 5 provjera.

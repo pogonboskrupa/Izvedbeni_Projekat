@@ -1,5 +1,6 @@
 import { MODELI, pitajClaude } from "../ai/claude";
 import { tekstFajla } from "../ai/izvuciTekst";
+import { sveProvjere, type Nalaz } from "../ai/racunskeProvjere";
 import type { Ctx } from "./context";
 import { fmt, h, kopiraj } from "./dom";
 import { stavkeOdjela } from "./odjel";
@@ -31,111 +32,176 @@ const kontrolniPodaci = (ctx: Ctx): string => {
     `- odsjek ${o.odsjek}: površina ${fmt(o.povrsina)} ha, GK ${o.gk}, doznačeno stabala ${o.stabla}, doznačena masa po razredima (5-10, 11-20, 21-30, 31-50, 51-80, >80) ${o.razredi.map((x) => fmt(x)).join(" / ")} m³, ukupno ${fmt(o.razredi.reduce((a, b) => a + b, 0))} m³, intenzitet lišćari ${o.lis ? `${fmt(o.lis.ost, 1)} % (dozvoljeno ${o.lis.doz === null ? "n/a" : fmt(o.lis.doz, 1)})` : "n/a"}, četinari ${o.cet ? `${fmt(o.cet.ost, 1)} % (dozvoljeno ${o.cet.doz === null ? "n/a" : fmt(o.cet.doz, 1)})` : "n/a"}`).join("\n");
 };
 
+// Stanje se pamti između ponovnih crtanja (promjena podtaba).
+const st = { pod: "provjera" as "provjera" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true };
+const POD = [["provjera", "Provjera"], ["pravila", "Pravila"], ["kljuc", "API ključ"], ["istorija", "Istorija"]] as const;
+const maska = (k: string): string => (k ? `${k.slice(0, 7)}…${k.slice(-4)}` : "nije sačuvan");
+
 export function provjeraView(ctx: Ctx): HTMLElement {
-  const kljuc = h("input", { type: "password", value: ls(LS_KLJUC), placeholder: "sk-ant-…", autocomplete: "off", ariaLabel: "API ključ" });
-  kljuc.onchange = () => spremi(LS_KLJUC, kljuc.value.trim());
-  const model = h("select", {}, ...MODELI.map(([id, naziv]) => h("option", { value: id }, naziv)));
-  model.value = ls(LS_MODEL) || MODELI[0][0];
-  model.onchange = () => spremi(LS_MODEL, model.value);
-
-  // ---- pravila: uključivanje/isključivanje, izmjena, brisanje ----
-  const pravilaEl = h("div", { className: "stack" });
+  const podaciApp = () => stavkeOdjela(ctx).map(odsjekTekst);
   let pravila = citajPravila();
-  const snimiPravila = (): void => { spremi(LS_PRAVILA, JSON.stringify(pravila)); crtajPravila(); };
-  function crtajPravila(): void {
-    pravilaEl.replaceChildren(...(pravila.length ? pravila.map((p, i) => {
-      const t = h("textarea", { rows: 2, maxLength: 1500, value: p.t, ariaLabel: `Pravilo ${i + 1}` });
-      t.onchange = () => { pravila = pravila.flatMap((x, j) => (j !== i ? [x] : t.value.trim() ? [{ ...x, t: t.value.trim() }] : [])); snimiPravila(); };
-      const aktivno = h("input", { type: "checkbox", checked: p.a });
-      aktivno.onchange = () => { pravila = pravila.map((x, j) => (j === i ? { ...x, a: aktivno.checked } : x)); snimiPravila(); };
-      const ukloni = h("button", { type: "button", className: "ghost" }, "Ukloni");
-      ukloni.onclick = () => { pravila = pravila.filter((_, j) => j !== i); snimiPravila(); };
-      return h("div", { className: "siroko" }, h("div", { className: "alati" }, h("b", {}, `Pravilo ${i + 1}`), h("label", { className: "inline" }, aktivno, " uključeno"), ukloni), t);
-    }) : [h("p", { className: "note" }, "Još nema pravila: provjera radi samo s općim kriterijima.")]));
-  }
-  crtajPravila();
-  const novo = h("textarea", { rows: 2, maxLength: 1500, placeholder: "Nova uputa, npr. „Intenzitet iznad ŠGO je dozvoljen u GK 4119 ako je obrazložen.“" });
-  const dodaj = h("button", { type: "button", className: "ghost" }, "Dodaj pravilo");
-  dodaj.onclick = () => { if (!novo.value.trim()) return; pravila = [...pravila, { t: novo.value.trim(), a: true }]; novo.value = ""; snimiPravila(); };
-
-  // ---- fajlovi: odabir ili prevlačenje, popis s uklanjanjem ----
-  let fajlovi: File[] = [];
-  const popis = h("div", { className: "stack" });
-  const unos = h("input", { type: "file", multiple: true, accept: ".docx,.xlsx" });
-  const dodajFajlove = (lista: Iterable<File>): void => {
-    const dobri = [...lista].filter((f) => /\.(docx|xlsx)$/i.test(f.name));
-    fajlovi = [...fajlovi.filter((x) => !dobri.some((n) => n.name === x.name)), ...dobri];
-    crtajPopis();
-  };
-  function crtajPopis(): void {
-    popis.replaceChildren(...fajlovi.map((f, i) => {
-      const x = h("button", { type: "button", className: "ghost" }, "Ukloni");
-      x.onclick = () => { fajlovi = fajlovi.filter((_, j) => j !== i); crtajPopis(); };
-      return h("div", { className: "alati" }, h("span", {}, `${f.name} (${kb(f.size)})`), x);
-    }));
-  }
-  unos.onchange = () => { dodajFajlove(unos.files ?? []); unos.value = ""; };
-  const zona = h("div", { className: "ai-zona" }, "Prevuci .docx / .xlsx ovdje ili ", unos);
-  zona.ondragover = (e) => { e.preventDefault(); zona.classList.add("preko"); };
-  zona.ondragleave = () => zona.classList.remove("preko");
-  zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("preko"); dodajFajlove(e.dataTransfer?.files ?? []); };
-
-  const saPodacima = h("input", { type: "checkbox", checked: true });
-  const status = h("p", { className: "note" });
-  const rezultat = h("pre", { className: "ai-rezultat" });
-  const pokreni = h("button", { type: "button", className: "primary" }, "Provjeri projekat");
-  const prekini = h("button", { type: "button", className: "ghost" }, "Prekini");
-  prekini.hidden = true;
-  const kopija = h("button", { type: "button", className: "ghost" }, "Kopiraj rezultat");
-  kopija.onclick = () => void kopiraj(rezultat.textContent ?? "", kopija);
-  const istorijaEl = h("div", { className: "stack" });
-  const crtajIstoriju = (): void => {
-    const z = citajIstoriju();
-    istorijaEl.replaceChildren(...(z.length ? z.map((r) => {
-      const b = h("button", { type: "button", className: "ghost" }, `${r.vrijeme} · ${r.fajlovi}`);
-      b.onclick = () => { rezultat.textContent = r.tekst; status.textContent = `Prikazana ranija provjera (${r.vrijeme}).`; };
+  const korijen = h("div", { className: "stack" });
+  const crtaj = (): void => {
+    const nav = h("nav", { className: "pod" }, ...POD.map(([id, naziv]) => {
+      const b = h("button", { type: "button", role: "tab" }, naziv);
+      b.setAttribute("aria-selected", String(id === st.pod));
+      b.onclick = () => { st.pod = id; crtaj(); };
       return b;
-    }) : [h("p", { className: "note" }, "Nema ranijih provjera.")]));
+    }));
+    korijen.replaceChildren(
+      h("p", { className: "note" }, "Samo za admina. Računske provjere rade u pregledniku; AI provjera šalje sadržaj fajlova Anthropic API-ju. Ključ i pravila se čuvaju samo u ovom pregledniku."),
+      nav, st.pod === "provjera" ? provjeraPod() : st.pod === "pravila" ? pravilaPod() : st.pod === "kljuc" ? kljucPod() : istorijaPod());
   };
-  crtajIstoriju();
 
-  let kontrola: AbortController | null = null;
-  prekini.onclick = () => kontrola?.abort();
-  pokreni.onclick = async () => {
-    if (!kljuc.value.trim()) return ctx.toast("Upiši API ključ.");
-    if (!fajlovi.length) return ctx.toast("Dodaj bar jedan .docx ili .xlsx fajl.");
-    pokreni.disabled = true; prekini.hidden = false; rezultat.textContent = "";
-    kontrola = new AbortController();
-    const start = Date.now();
-    try {
-      status.textContent = "Čitam fajlove…";
-      const dijelovi = await Promise.all(fajlovi.map(async (f) => `<fajl naziv="${f.name}">\n${tekstFajla(f.name, new Uint8Array(await f.arrayBuffer()))}\n</fajl>`));
+  // ---- podtab: API ključ s dugmetom Sačuvaj ----
+  function kljucPod(): HTMLElement {
+    const unos = h("input", { type: "password", placeholder: "sk-ant-…", autocomplete: "off", ariaLabel: "API ključ" });
+    const stanjeKljuca = h("p", { className: "note" }, `Sačuvan ključ: ${maska(ls(LS_KLJUC))}`);
+    const prikazi = h("button", { type: "button", className: "ghost" }, "Prikaži");
+    prikazi.onclick = () => { unos.type = unos.type === "password" ? "text" : "password"; prikazi.textContent = unos.type === "password" ? "Prikaži" : "Sakrij"; };
+    const sacuvaj = h("button", { type: "button", className: "primary" }, "Sačuvaj ključ");
+    const spremiKljuc = (): void => {
+      const v = unos.value.trim();
+      if (!/^sk-ant-/.test(v)) return ctx.toast("Ključ treba počinjati sa sk-ant-.");
+      spremi(LS_KLJUC, v); unos.value = "";
+      stanjeKljuca.textContent = `Sačuvan ključ: ${maska(v)}`;
+      ctx.toast("API ključ je sačuvan u ovom pregledniku.");
+    };
+    sacuvaj.onclick = spremiKljuc;
+    unos.onkeydown = (e) => { if (e.key === "Enter") spremiKljuc(); };
+    const obrisi = h("button", { type: "button", className: "ghost" }, "Obriši ključ");
+    obrisi.onclick = () => { spremi(LS_KLJUC, ""); stanjeKljuca.textContent = `Sačuvan ključ: ${maska("")}`; ctx.toast("Ključ je obrisan."); };
+    const model = h("select", { ariaLabel: "Model" }, ...MODELI.map(([id, naziv]) => h("option", { value: id }, naziv)));
+    model.value = ls(LS_MODEL) || MODELI[0][0];
+    model.onchange = () => { spremi(LS_MODEL, model.value); ctx.toast("Model je sačuvan."); };
+    return h("section", { className: "block stack" }, h("h3", {}, "API ključ i model"), stanjeKljuca,
+      h("label", {}, "Novi ključ", h("div", { className: "alati" }, unos, prikazi)),
+      h("div", { className: "alati" }, sacuvaj, obrisi), h("label", {}, "Model", model));
+  }
+
+  // ---- podtab: pravila ----
+  function pravilaPod(): HTMLElement {
+    const snimi = (): void => { spremi(LS_PRAVILA, JSON.stringify(pravila)); crtaj(); };
+    const lista = pravila.length ? pravila.map((p, i) => {
+      const t = h("textarea", { rows: 3, maxLength: 1500, value: p.t, ariaLabel: `Pravilo ${i + 1}` });
+      t.onchange = () => { pravila = pravila.flatMap((q, j) => (j !== i ? [q] : t.value.trim() ? [{ ...q, t: t.value.trim() }] : [])); snimi(); };
+      const aktivno = h("input", { type: "checkbox", checked: p.a });
+      aktivno.onchange = () => { pravila = pravila.map((q, j) => (j === i ? { ...q, a: aktivno.checked } : q)); snimi(); };
+      const ukloni = h("button", { type: "button", className: "ghost" }, "Ukloni");
+      ukloni.onclick = () => { pravila = pravila.filter((_, j) => j !== i); snimi(); };
+      return h("div", { className: "block stack" }, h("div", { className: "alati" }, h("b", {}, `Pravilo ${i + 1}`), h("label", { className: "inline" }, aktivno, " uključeno"), ukloni), t);
+    }) : [h("p", { className: "note" }, "Još nema pravila: AI provjera radi samo s općim kriterijima.")];
+    const novo = h("textarea", { rows: 3, maxLength: 1500, placeholder: "Nova uputa, npr. „Intenzitet iznad ŠGO je dozvoljen u GK 4119 ako je obrazložen.“" });
+    const dodaj = h("button", { type: "button", className: "primary" }, "Dodaj pravilo");
+    dodaj.onclick = () => { if (!novo.value.trim()) return; pravila = [...pravila, { t: novo.value.trim(), a: true }]; snimi(); };
+    return h("section", { className: "block stack" }, h("h3", {}, "Na šta paziti"),
+      h("p", { className: "note" }, "Dodaj pravila postepeno: šta tražiti i šta izgleda nelogično, a ispravno je. Isključeno pravilo se ne šalje AI-ju."),
+      ...lista, novo, dodaj);
+  }
+
+  // ---- podtab: istorija ----
+  function istorijaPod(): HTMLElement {
+    const z = citajIstoriju();
+    return h("section", { className: "block stack" }, h("h3", {}, "Ranije AI provjere (zadnjih 5)"),
+      ...(z.length ? z.map((r) => h("details", { className: "block" }, h("summary", {}, `${r.vrijeme} · ${r.fajlovi}`), h("pre", { className: "ai-rezultat" }, r.tekst))) : [h("p", { className: "note" }, "Nema ranijih provjera.")]));
+  }
+
+  // ---- podtab: provjera ----
+  function provjeraPod(): HTMLElement {
+    const popis = h("div", { className: "stack" });
+    const crtajPopis = (): void => popis.replaceChildren(...st.fajlovi.map((f, i) => {
+      const x = h("button", { type: "button", className: "ghost" }, "Ukloni");
+      x.onclick = () => { st.fajlovi = st.fajlovi.filter((_, j) => j !== i); st.nalazi = null; crtaj(); };
+      return h("div", { className: "alati" }, h("span", { className: "ai-fajl" }, `${/\.xlsx$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), x);
+    }));
+    crtajPopis();
+    const dodajFajlove = (lista: Iterable<File>): void => {
+      const dobri = [...lista].filter((f) => /\.(docx|xlsx)$/i.test(f.name));
+      st.fajlovi = [...st.fajlovi.filter((x) => !dobri.some((d) => d.name === x.name)), ...dobri]; st.nalazi = null; crtaj();
+    };
+    const unos = h("input", { type: "file", multiple: true, accept: ".docx,.xlsx" });
+    unos.onchange = () => { dodajFajlove(unos.files ?? []); };
+    const zona = h("div", { className: "ai-zona" }, h("div", {}, "Prevuci .docx / .xlsx ovdje"), unos);
+    zona.ondragover = (e) => { e.preventDefault(); zona.classList.add("preko"); };
+    zona.ondragleave = () => zona.classList.remove("preko");
+    zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("preko"); dodajFajlove(e.dataTransfer?.files ?? []); };
+
+    const saPodacima = h("input", { type: "checkbox", checked: st.saPodacima });
+    saPodacima.onchange = () => { st.saPodacima = saPodacima.checked; };
+    const status = h("p", { className: "note" }, st.status);
+    const nalaziEl = h("div", { className: "stack" }), aiEl = h("pre", { className: "ai-rezultat" }, st.ai);
+    aiEl.hidden = !st.ai;
+    const crtajNalaze = (): void => {
+      const n = st.nalazi;
+      if (!n) { nalaziEl.replaceChildren(); return; }
+      const g = n.filter((x) => x.ozb === "greška").length, u = n.length - g;
+      const dokumenti = [...new Set(n.map((x) => x.dok))];
+      nalaziEl.replaceChildren(
+        h("div", { className: "alati" }, h("span", { className: `bedz ${g ? "greska" : "ok"}` }, `${g} grešaka`), h("span", { className: `bedz ${u ? "upoz" : "ok"}` }, `${u} upozorenja`)),
+        ...(n.length ? dokumenti.map((d) => h("details", { className: "block", open: true }, h("summary", {}, h("b", {}, d), ` · ${n.filter((x) => x.dok === d).length}`),
+          h("ul", { className: "nalazi" }, ...n.filter((x) => x.dok === d).map((x) => h("li", {}, h("span", { className: `bedz ${x.ozb === "greška" ? "greska" : "upoz"}` }, x.ozb), ` ${x.poruka}`))))) : [h("p", { className: "note" }, "Računske provjere nisu našle grešku.")]));
+    };
+    crtajNalaze();
+
+    const procitaj = async (): Promise<{ dok: string; tekst: string }[]> =>
+      Promise.all(st.fajlovi.map(async (f) => ({ dok: f.name, tekst: tekstFajla(f.name, new Uint8Array(await f.arrayBuffer())) })));
+    const racunske = async (): Promise<Nalaz[]> => {
+      const nalazi = (await procitaj()).flatMap((d) => sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null));
+      st.nalazi = nalazi; crtajNalaze();
+      return nalazi;
+    };
+    const dugme = (t: string, klasa: string): HTMLButtonElement => h("button", { type: "button", className: klasa }, t);
+    const bRacun = dugme("Računske provjere", "primary"), bAi = dugme("AI provjera", "ghost"), bSve = dugme("Provjeri sve", "ghost"), bStop = dugme("Prekini", "ghost");
+    bStop.hidden = true;
+    let kontrola: AbortController | null = null;
+    bStop.onclick = () => kontrola?.abort();
+    const zauzet = (b: boolean): void => { [bRacun, bAi, bSve].forEach((x) => { x.disabled = b; }); bStop.hidden = !b; };
+    const prijavi = (t: string): void => { st.status = t; status.textContent = t; };
+
+    const aiProvjera = async (nalazi: Nalaz[] | null): Promise<void> => {
+      const kljuc = ls(LS_KLJUC);
+      if (!kljuc) { st.pod = "kljuc"; crtaj(); return ctx.toast("Prvo sačuvaj API ključ."); }
+      kontrola = new AbortController();
+      const start = Date.now();
+      const dijelovi = (await procitaj()).map((d) => `<fajl naziv="${d.dok}">\n${d.tekst}\n</fajl>`);
       let korisnik = dijelovi.join("\n\n");
-      if (saPodacima.checked) korisnik = `${kontrolniPodaci(ctx)}\n\n${korisnik}`;
+      if (st.saPodacima) korisnik = `${kontrolniPodaci(ctx)}\n\n${korisnik}`;
+      if (nalazi?.length) korisnik = `Ugrađene računske provjere su već pronašle (ne ponavljaj, ali ih uzmi u obzir):\n${nalazi.map((x) => `- [${x.ozb}] ${x.dok}: ${x.poruka}`).join("\n")}\n\n${korisnik}`;
       if (korisnik.length > MAX_ZNAKOVA) throw new Error(`Fajlovi su preveliki (${Math.round(korisnik.length / 1000)}k znakova, najviše ${MAX_ZNAKOVA / 1000}k). Provjeri po dio.`);
       const aktivna = pravila.filter((p) => p.a);
       const sistem = aktivna.length ? `${SISTEM}\n\nPravila korisnika:\n${aktivna.map((p, i) => `${i + 1}. ${p.t}`).join("\n")}` : SISTEM;
-      status.textContent = `Šaljem ${Math.round(korisnik.length / 1000)}k znakova na provjeru (${aktivna.length} pravila)…`;
-      const tekst = (await pitajClaude({ kljuc: kljuc.value.trim(), model: model.value, sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
-      rezultat.textContent = tekst;
-      status.textContent = `Gotovo za ${Math.round((Date.now() - start) / 1000)} s.`;
-      spremi(LS_ISTORIJA, JSON.stringify([{ vrijeme: new Date().toLocaleString("bs"), fajlovi: fajlovi.map((f) => f.name).join(", ").slice(0, 120), tekst }, ...citajIstoriju()].slice(0, 5)));
-      crtajIstoriju();
-    } catch (e) {
-      status.textContent = e instanceof DOMException && e.name === "AbortError" ? "Provjera prekinuta." : `Provjera nije uspjela: ${e instanceof Error ? e.message : String(e)}`;
-    } finally { pokreni.disabled = false; prekini.hidden = true; }
-  };
+      prijavi(`Šaljem ${Math.round(korisnik.length / 1000)}k znakova AI provjeri (${aktivna.length} pravila)…`);
+      const tekst = (await pitajClaude({ kljuc, model: ls(LS_MODEL) || MODELI[0][0], sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
+      st.ai = tekst; aiEl.textContent = tekst; aiEl.hidden = false;
+      prijavi(`AI provjera gotova za ${Math.round((Date.now() - start) / 1000)} s.`);
+      spremi(LS_ISTORIJA, JSON.stringify([{ vrijeme: new Date().toLocaleString("bs"), fajlovi: st.fajlovi.map((f) => f.name).join(", ").slice(0, 120), tekst }, ...citajIstoriju()].slice(0, 5)));
+    };
+    const pokreniAkciju = (a: "racun" | "ai" | "sve") => async (): Promise<void> => {
+      if (!st.fajlovi.length) return ctx.toast("Dodaj bar jedan .docx ili .xlsx fajl.");
+      zauzet(true);
+      try {
+        let nalazi: Nalaz[] | null = st.nalazi;
+        if (a !== "ai") { prijavi("Računam…"); nalazi = await racunske(); prijavi(`Računske provjere gotove: ${nalazi.length} nalaza.`); }
+        if (a !== "racun") await aiProvjera(nalazi);
+      } catch (e) {
+        prijavi(e instanceof DOMException && e.name === "AbortError" ? "Provjera prekinuta." : `Provjera nije uspjela: ${e instanceof Error ? e.message : String(e)}`);
+      } finally { zauzet(false); }
+    };
+    bRacun.onclick = () => void pokreniAkciju("racun")();
+    bAi.onclick = () => void pokreniAkciju("ai")();
+    bSve.onclick = () => void pokreniAkciju("sve")();
+    const kopija = dugme("Kopiraj AI rezultat", "ghost");
+    kopija.onclick = () => void kopiraj(aiEl.textContent ?? "", kopija);
 
-  return h("div", { className: "stack" },
-    h("p", { className: "note" }, "Samo za admina. Sadržaj fajlova se šalje Anthropic API-ju radi provjere; API ključ i pravila se čuvaju samo u ovom pregledniku."),
-    h("section", { className: "block" }, h("h3", {}, "Postavke provjere"),
-      h("div", { className: "forma" }, h("label", {}, "API ključ", kljuc), h("label", {}, "Model", model))),
-    h("section", { className: "block" }, h("h3", {}, "Upute: na šta paziti"),
-      h("p", { className: "note" }, "Dodaj pravila postepeno (šta tražiti, šta izgleda nelogično a ispravno je). Isključeno pravilo se ne šalje."),
-      pravilaEl, novo, dodaj),
-    h("section", { className: "block" }, h("h3", {}, "Fajlovi projekta"),
-      zona, popis,
-      h("div", { className: "alati" }, h("label", { className: "inline" }, saPodacima, ` priloži podatke odjela ${ctx.odsjek.odjel} iz aplikacije`)),
-      h("div", { className: "alati" }, pokreni, prekini, kopija), status, rezultat),
-    h("section", { className: "block" }, h("h3", {}, "Ranije provjere (zadnjih 5)"), istorijaEl));
+    return h("div", { className: "stack" },
+      h("section", { className: "block stack" }, h("h3", {}, "1. Fajlovi projekta"), zona, popis,
+        h("label", { className: "inline" }, saPodacima, ` uporedi s podacima odjela ${ctx.odsjek.odjel} iz aplikacije`)),
+      h("section", { className: "block stack" }, h("h3", {}, "2. Provjera"),
+        h("div", { className: "alati" }, bRacun, bAi, bSve, bStop), status),
+      h("section", { className: "block stack" }, h("h3", {}, "Računske provjere (bez AI-ja)"), nalaziEl),
+      h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, "AI provjera"), kopija), aiEl));
+  }
+
+  crtaj();
+  return korijen;
 }

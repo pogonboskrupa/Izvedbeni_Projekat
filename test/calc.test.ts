@@ -184,3 +184,15 @@ test("doznaka vrste koje nema u stanju: jedno jasno upozorenje, poslije sječe 0
   assert.ok(t.upozorenja.some((u) => u.startsWith("HRAST KITNJAK: doznačeno 5") && u.includes("nema je u stanju")));
   assert.equal(t.redovi.find((r) => r.vrsta === "HRAST KITNJAK")!.d.every((x) => x === 0), true);
 });
+
+test("ugrađene računske provjere: uzorak prolazi, namjerne greške se hvataju", async () => {
+  const { docxTekst } = await import("../src/ai/izvuciTekst");
+  const { provjeriTekstualniDio } = await import("../src/ai/racunskeProvjere");
+  const t = docxTekst(new Uint8Array(readFileSync("data/tekstualni_dio.docx")));
+  assert.deepEqual(provjeriTekstualniDio("uzorak", t, null).filter((x) => x.ozb === "greška"), []);
+  const lose = t.replace("ukupne drvne mase 632,69 m3", "ukupne drvne mase 700,00 m3").replace("odjelu 5/2, odsjek 01", "odjelu 9/1, odsjek 01");
+  const nalazi = provjeriTekstualniDio("x", lose, null).map((x) => x.poruka).join("\n");
+  assert.ok(nalazi.includes("700 m³") && nalazi.includes("više brojeva odjela"));
+  const app = [{ odsjek: 1, povrsina: 43, gk: 1116, stabla: 1978, razredi: [1.34, 73.73, 282.83, 927.36, 1444.89, 476.09], lis: null, cet: null }, { odsjek: 2, povrsina: 8.3, gk: 4119, stabla: 500, razredi: [0.26, 29.62, 62.83, 148.37, 300.18, 91.43], lis: null, cet: null }];
+  assert.ok(provjeriTekstualniDio("x", t, app).some((x) => x.poruka.includes("dokument ima 511 stabala, aplikacija 500")));
+});
