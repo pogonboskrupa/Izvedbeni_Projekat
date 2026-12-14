@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.12.0
+- Provjera projekata: širi prikaz (do 1900 px), dvije kolone (fajlovi i akcije lijevo, rezultati desno), kartice sa brojem nalaza (klik filtrira greške/upozorenja), nalazi po dokumentu u karticama jedna pored druge, veći AI rezultat.
+
 ## 1.11.3
 - Gemini: zadani model gemini-3.5-flash-lite (2.5 više nije dostupan novim korisnicima); naziv modela se može ručno upisati; stari 2.x model u postavkama se zamjenjuje zadanim.
 
