@@ -84,9 +84,11 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const model = h("select", { ariaLabel: "Model" }, ...modeli.map(([id, naziv]) => h("option", { value: id }, naziv)));
     model.value = ls(lsModel) || modeli[0][0];
     model.onchange = () => { spremi(lsModel, model.value); ctx.toast("Model je sačuvan."); };
+    const rucni = h("input", { type: "text", placeholder: "npr. gemini-3.5-flash-lite", ariaLabel: "Naziv modela", value: (/^gemini-2/.test(ls(lsModel)) ? "" : ls(lsModel)) || modeli[0][0], maxLength: 60 });
+    rucni.onchange = () => { const v = rucni.value.trim(); if (!/^[\w.\-]{3,60}$/.test(v)) return ctx.toast("Neispravan naziv modela."); spremi(lsModel, v); ctx.toast("Model je sačuvan."); };
     return h("section", { className: "block stack" }, h("h3", {}, "AI davatelj, API ključ i model"), h("label", {}, "Davatelj", davatelj), stanjeKljuca,
       h("label", {}, "Novi ključ", h("div", { className: "alati" }, unos, prikazi)),
-      h("div", { className: "alati" }, sacuvaj, obrisi), h("label", {}, "Model", model),
+      h("div", { className: "alati" }, sacuvaj, obrisi), h("label", {}, "Model", g ? rucni : model),
       h("p", { className: "note" }, "Ključevi se čuvaju samo u ovom pregledniku. Dokumenti se šalju izabranom davatelju (Anthropic ili Google)."));
   }
 
@@ -197,7 +199,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       const aktivna = pravila.filter((p) => p.a);
       const sistem = aktivna.length ? `${SISTEM}\n\nPravila korisnika:\n${aktivna.map((p, i) => `${i + 1}. ${p.t}`).join("\n")}` : SISTEM;
       prijavi(`Šaljem ${Math.round(korisnik.length / 1000)}k znakova AI provjeri (${aktivna.length} pravila)…`);
-      const tekst = (await (g ? pitajGemini : pitajClaude)({ kljuc, model: g ? ls(LS_GMODEL) || GEMINI_MODELI[0][0] : ls(LS_MODEL) || MODELI[0][0], sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
+      const tekst = (await (g ? pitajGemini : pitajClaude)({ kljuc, model: g ? (/^gemini-2/.test(ls(LS_GMODEL)) ? "" : ls(LS_GMODEL)) || GEMINI_MODELI[0][0] : ls(LS_MODEL) || MODELI[0][0], sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
       st.ai = tekst; aiEl.textContent = tekst; aiEl.hidden = false;
       prijavi(`AI provjera gotova za ${Math.round((Date.now() - start) / 1000)} s.`);
       spremi(LS_ISTORIJA, JSON.stringify([{ vrijeme: new Date().toLocaleString("bs"), fajlovi: st.fajlovi.map((f) => f.name).join(", ").slice(0, 120), tekst }, ...citajIstoriju()].slice(0, 5)));

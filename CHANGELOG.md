@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.11.3
+- Gemini: zadani model gemini-3.5-flash-lite (2.5 više nije dostupan novim korisnicima); naziv modela se može ručno upisati; stari 2.x model u postavkama se zamjenjuje zadanim.
+
 ## 1.11.2
 - Gemini ključ se više ne provjerava po prefiksu „AIza“ (novi ključevi ga nemaju); provjerava se samo oblik.
 

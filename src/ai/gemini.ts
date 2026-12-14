@@ -1,6 +1,7 @@
 import type { Upit } from "./claude";
 
-export const GEMINI_MODELI = [["gemini-2.5-flash", "Gemini 2.5 Flash (brz)"], ["gemini-2.5-pro", "Gemini 2.5 Pro (temeljit)"]] as const;
+// Google povlači modele za nove korisnike (2.5 više ne radi), pa se model može i ručno upisati.
+export const GEMINI_MODELI = [["gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (preporuka Googlea)"]] as const;
 
 // Ključ ide u zaglavlje (ne u URL) da ne završi u logovima/historiji preglednika.
 export async function pitajGemini(u: Upit): Promise<string> {
