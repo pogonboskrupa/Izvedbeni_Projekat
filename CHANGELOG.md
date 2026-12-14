@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.17.0
+- „Istorija“ je preimenovana u „Historija pregleda“. Svaka provjera (računska, AI ili obje) se bilježi s vremenom, prepoznatim projektom (odjel i G.J. iz sadržaja dokumenata, a ako ih nema, iz aplikacije), načinom i modelom, popisom fajlova s vrstom, brojem grešaka i upozorenja, nalazima i AI tekstom. Filter, brisanje pojedinog zapisa ili svega; čuva se zadnjih 25.
+
 ## 1.16.0
 - Provjera projekata: detaljno poređenje Omjera sortimenata (Word ili Excel list „ODJEL“) s omjerom iz aplikacije: odjel, tabele po grupama (četinari, bukva, plemeniti, hrast), svaki sortiment i zbir po količini, procenti, zbirovi kategorija, iskorištenje/otpadak/ukupna masa, redovi koji nedostaju ili su viška.
 

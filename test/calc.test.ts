@@ -1,3 +1,4 @@
+import { citajZapise, dodajZapis, prepoznajProjekat } from "../src/ai/historija";
 import { uporediOmjer } from "../src/ai/omjerUsporedba";
 import { docxTekst } from "../src/ai/izvuciTekst";
 import { wordBlob as wordBlokova } from "../src/print/blokDocx";
@@ -265,4 +266,14 @@ test("omjer: detaljno poređenje dokumenta s aplikacijom", async () => {
   const drugi = uporediOmjer("o.docx", tekst, mk(50), "1");
   assert.ok(drugi.some((n) => n.ozb === "greška" && /PT 1/.test(n.poruka) && /40,00/.test(n.poruka) && /50,00/.test(n.poruka)), JSON.stringify(drugi));
   assert.ok(uporediOmjer("o.docx", tekst, z, "7/1").some((n) => /odjel 7\/1/.test(n.poruka)));
+});
+
+test("historija: prepoznaje projekat iz dokumenata i čuva zadnjih 25", () => {
+  const p = prepoznajProjekat(["Doznaku u odjelu 44/1 G.J. “RISOVAC-KRUPA“, uradili su", "44/1-00 | 49 | 1202", "Gospodarska jedinica: RISOVAC-KRUPA", "odjel 5/2"], { odjel: "80", gj: "X" });
+  assert.deepEqual(p, { odjel: "44/1", gj: "RISOVAC-KRUPA", izvor: "dokumenti" });
+  assert.deepEqual(prepoznajProjekat(["bez podataka"], { odjel: "80", gj: "X" }), { odjel: "80", gj: "X", izvor: "aplikacija" });
+  let raw = "[]";
+  for (let i = 0; i < 30; i++) raw = dodajZapis(raw, { vrijeme: String(i), iso: String(i), projekat: p, nacin: "AI", model: "", fajlovi: [], greske: 0, upozorenja: 0, nalazi: [], ai: "x" });
+  assert.equal(citajZapise(raw).length, 25);
+  assert.equal(citajZapise(JSON.stringify([{ vrijeme: "1.1.", fajlovi: "a.docx, b.xlsx", tekst: "t" }]))[0]!.fajlovi.length, 2);
 });

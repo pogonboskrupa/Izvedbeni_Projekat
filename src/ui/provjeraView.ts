@@ -1,4 +1,5 @@
 import { MODELI, pitajClaude } from "../ai/claude";
+import { citajZapise, dodajZapis, prepoznajProjekat, type Zapis } from "../ai/historija";
 import { uporediOmjer } from "../ai/omjerUsporedba";
 import { KOMPLET, LAGANI, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
 import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
@@ -19,14 +20,13 @@ const MAX_ZNAKOVA = 600_000;
 const ls = (k: string): string => { try { return localStorage.getItem(k) ?? ""; } catch { return ""; } };
 const spremi = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* samo se ne pamti */ } };
 interface Pravilo { readonly t: string; readonly a: boolean }
-interface Zapis { readonly vrijeme: string; readonly fajlovi: string; readonly tekst: string }
 const citajPravila = (): Pravilo[] => {
   try {
     const p = JSON.parse(ls(LS_PRAVILA) || "[]") as unknown;
     return Array.isArray(p) ? p.flatMap((x): Pravilo[] => (typeof x === "string" ? [{ t: x, a: true }] : typeof (x as Pravilo)?.t === "string" ? [{ t: (x as Pravilo).t, a: (x as Pravilo).a !== false }] : [])) : [];
   } catch { return []; }
 };
-const citajIstoriju = (): Zapis[] => { try { const p = JSON.parse(ls(LS_ISTORIJA) || "[]") as unknown; return Array.isArray(p) ? (p as Zapis[]).filter((z) => typeof z?.tekst === "string") : []; } catch { return []; } };
+const citajIstoriju = (): Zapis[] => citajZapise(ls(LS_ISTORIJA));
 const kb = (n: number): string => `${Math.max(1, Math.round(n / 1024))} KB`;
 
 const SISTEM = `Ti si strogi kontrolor izvedbenih projekata za šumarstvo (ŠPD "Unsko-sanske šume", Bosna i Hercegovina). Dobijaš tekst dokumenata jednog projekta (Word/Excel). Projekat čine: naslovnica, rješenje, odluka, taksacioni podaci, omjer sortimenata, tekstualni dio, prijava sječe i zapisnik. Nazivi variraju (npr. „Omjer“, „Omjer sort.“, „Omjer sortimenata“), pa dokument prepoznaj po sadržaju; atribut vrsta je samo procjena aplikacije. Naslovnica, rješenje i odluka su uglavnom formalni: provjeri samo odjel, GJ, datume i očite greške i, ako su priloženi, kontrolne podatke iz aplikacije.
@@ -41,8 +41,8 @@ const kontrolniPodaci = (ctx: Ctx): string => {
 };
 
 // Stanje se pamti između ponovnih crtanja (promjena podtaba).
-const st = { pod: "provjera" as "provjera" | "analiza" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true, filter: "sve" as "sve" | "greška" | "upozorenje", vrste: {} as Record<string, Vrsta> };
-const POD = [["provjera", "Provjera"], ["analiza", "Analiza"], ["pravila", "Pravila"], ["kljuc", "API ključ"], ["istorija", "Istorija"]] as const;
+const st = { pod: "provjera" as "provjera" | "analiza" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true, filter: "sve" as "sve" | "greška" | "upozorenje", vrste: {} as Record<string, Vrsta>, histFilter: "", tekstovi: [] as string[], aiModel: "" };
+const POD = [["provjera", "Provjera"], ["analiza", "Analiza"], ["pravila", "Pravila"], ["kljuc", "API ključ"], ["istorija", "Historija pregleda"]] as const;
 const maska = (k: string): string => (k ? `${k.slice(0, 7)}…${k.slice(-4)}` : "nije sačuvan");
 
 export function provjeraView(ctx: Ctx): HTMLElement {
@@ -58,7 +58,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     }));
     korijen.replaceChildren(
       h("p", { className: "note" }, "Samo za admina. Računske provjere rade u pregledniku; AI provjera šalje sadržaj fajlova izabranom AI davatelju (Claude ili Gemini). Ključ i pravila se čuvaju samo u ovom pregledniku."),
-      nav, st.pod === "provjera" ? provjeraPod() : st.pod === "analiza" ? analizaPod() : st.pod === "pravila" ? pravilaPod() : st.pod === "kljuc" ? kljucPod() : istorijaPod());
+      nav, st.pod === "provjera" ? provjeraPod() : st.pod === "analiza" ? analizaPod() : st.pod === "pravila" ? pravilaPod() : st.pod === "kljuc" ? kljucPod() : historijaPod());
   };
 
   // ---- podtab: API ključ s dugmetom Sačuvaj ----
@@ -117,10 +117,31 @@ export function provjeraView(ctx: Ctx): HTMLElement {
   }
 
   // ---- podtab: istorija ----
-  function istorijaPod(): HTMLElement {
+  function historijaPod(): HTMLElement {
     const z = citajIstoriju();
-    return h("section", { className: "block stack" }, h("h3", {}, "Ranije AI provjere (zadnjih 5)"),
-      ...(z.length ? z.map((r) => h("details", { className: "block" }, h("summary", {}, `${r.vrijeme} · ${r.fajlovi}`), h("pre", { className: "ai-rezultat" }, r.tekst))) : [h("p", { className: "note" }, "Nema ranijih provjera.")]));
+    const trazi = h("input", { type: "search", placeholder: "Filtriraj po odjelu, GJ ili fajlu…", ariaLabel: "Filter historije", value: st.histFilter });
+    const lista = h("div", { className: "stack" });
+    const crtajListu = (): void => {
+      const q = st.histFilter.trim().toLowerCase();
+      const prikaz = z.filter((r) => !q || `${r.projekat.odjel} ${r.projekat.gj} ${r.fajlovi.map((f) => f.naziv).join(" ")} ${r.vrijeme}`.toLowerCase().includes(q));
+      lista.replaceChildren(...(prikaz.length ? prikaz.map((r) => {
+        const ukloni = h("button", { type: "button", className: "ghost" }, "Obriši zapis");
+        ukloni.onclick = () => { spremi(LS_ISTORIJA, JSON.stringify(citajIstoriju().filter((x) => x.iso !== r.iso || x.vrijeme !== r.vrijeme))); crtaj(); };
+        const stanje = r.nalazi.length || r.greske || r.upozorenja ? h("span", { className: "alati" }, h("span", { className: `bedz ${r.greske ? "greska" : "ok"}` }, `${r.greske} grešaka`), h("span", { className: `bedz ${r.upozorenja ? "upoz" : "ok"}` }, `${r.upozorenja} upozorenja`)) : h("span", {});
+        return h("details", { className: "block pv-hist" },
+          h("summary", {}, h("b", {}, `Odjel ${r.projekat.odjel} · G.J. ${r.projekat.gj}`), h("span", { className: "bedz vrsta" }, r.nacin), h("small", {}, r.vrijeme), stanje),
+          h("div", { className: "stack" },
+            h("p", { className: "note" }, `Projekat prepoznat ${r.projekat.izvor === "dokumenti" ? "iz sadržaja dokumenata" : "prema odjelu odabranom u aplikaciji"}${r.model ? ` · model: ${r.model}` : ""}.`),
+            h("ul", { className: "nalazi" }, ...r.fajlovi.map((f) => h("li", {}, h("span", { className: "bedz vrsta" }, nazivVrste(f.vrsta)), h("span", {}, f.naziv)))),
+            ...(r.nalazi.length ? [h("ul", { className: "nalazi" }, ...r.nalazi.map((x) => h("li", { className: x.ozb === "greška" ? "greska" : "upoz" }, h("span", { className: `bedz ${x.ozb === "greška" ? "greska" : "upoz"}` }, x.ozb), h("span", {}, `${x.dok}: ${x.poruka}`))))] : []),
+            ...(r.ai ? [h("pre", { className: "ai-rezultat" }, r.ai)] : []), ukloni));
+      }) : [h("p", { className: "note" }, z.length ? "Nema zapisa za ovaj filter." : "Još nema pregleda. Svaka provjera se ovdje bilježi s projektom i vremenom.")]));
+    };
+    trazi.oninput = () => { st.histFilter = trazi.value; crtajListu(); };
+    crtajListu();
+    const obrisiSve = h("button", { type: "button", className: "ghost" }, "Obriši sve");
+    obrisiSve.onclick = () => { if (confirm("Obrisati cijelu historiju pregleda?")) { spremi(LS_ISTORIJA, "[]"); crtaj(); } };
+    return h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, `Historija pregleda (${z.length})`), obrisiSve), trazi, lista);
   }
 
   // ---- podtab: analiza (greške, preporuke, AI) s preuzimanjem u Wordu ----
@@ -197,8 +218,11 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     };
     crtajNalaze();
 
-    const procitaj = async (): Promise<{ dok: string; tekst: string }[]> =>
-      Promise.all(st.fajlovi.map(async (f) => ({ dok: f.name, tekst: tekstFajla(f.name, new Uint8Array(await f.arrayBuffer())) })));
+    const procitaj = async (): Promise<{ dok: string; tekst: string }[]> => {
+      const r = await Promise.all(st.fajlovi.map(async (f) => ({ dok: f.name, tekst: tekstFajla(f.name, new Uint8Array(await f.arrayBuffer())) })));
+      st.tekstovi = r.map((x) => x.tekst);
+      return r;
+    };
     // Oblik: svaki .docx se poredi s dokumentom koji aplikacija sama pravi (prijava, zapisnik, omjer, taksacija, tekstualni dio).
     const oblik = async (): Promise<Nalaz[]> => {
       const docx = st.fajlovi.filter((f) => /\.docx$/i.test(f.name));
@@ -250,9 +274,8 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       const sistem = aktivna.length ? `${SISTEM}\n\nPravila korisnika:\n${aktivna.map((p, i) => `${i + 1}. ${p.t}`).join("\n")}` : SISTEM;
       prijavi(`Šaljem ${Math.round(korisnik.length / 1000)}k znakova AI provjeri (${aktivna.length} pravila)…`);
       const tekst = (await (g ? pitajGemini : pitajClaude)({ kljuc, model: g ? (/^gemini-2/.test(ls(LS_GMODEL)) ? "" : ls(LS_GMODEL)) || GEMINI_MODELI[0][0] : ls(LS_MODEL) || MODELI[0][0], sistem, korisnik, signal: kontrola.signal })) || "(prazan odgovor)";
-      st.ai = tekst; aiEl.textContent = tekst; aiEl.hidden = false;
+      st.ai = tekst; st.aiModel = `${g ? "Gemini" : "Claude"} ${g ? (/^gemini-2/.test(ls(LS_GMODEL)) ? "" : ls(LS_GMODEL)) || GEMINI_MODELI[0][0] : ls(LS_MODEL) || MODELI[0][0]}`; aiEl.textContent = tekst; aiEl.hidden = false;
       prijavi(`AI provjera gotova za ${Math.round((Date.now() - start) / 1000)} s.`);
-      spremi(LS_ISTORIJA, JSON.stringify([{ vrijeme: new Date().toLocaleString("bs"), fajlovi: st.fajlovi.map((f) => f.name).join(", ").slice(0, 120), tekst }, ...citajIstoriju()].slice(0, 5)));
     };
     const pokreniAkciju = (a: "racun" | "ai" | "sve") => async (): Promise<void> => {
       if (!st.fajlovi.length) return ctx.toast("Dodaj bar jedan .docx ili .xlsx fajl.");
@@ -261,6 +284,17 @@ export function provjeraView(ctx: Ctx): HTMLElement {
         let nalazi: Nalaz[] | null = st.nalazi;
         if (a !== "ai") { prijavi("Računam…"); nalazi = await racunske(); prijavi(`Računske provjere gotove: ${nalazi.length} nalaza.`); }
         if (a !== "racun") await aiProvjera(nalazi);
+        // Svaki pregled se bilježi: koji projekat (iz sadržaja dokumenata), kada i s kakvim rezultatom.
+        const n = nalazi ?? [];
+        const sada = new Date();
+        const zapis: Zapis = {
+          vrijeme: sada.toLocaleString("bs"), iso: sada.toISOString(), projekat: prepoznajProjekat(st.tekstovi, { odjel: ctx.odsjek.odjel, gj: ctx.odsjek.gj }),
+          nacin: a === "racun" ? "računske" : a === "ai" ? "AI" : "računske + AI", model: a === "racun" ? "" : st.aiModel,
+          fajlovi: st.fajlovi.map((f) => ({ naziv: f.name, vrsta: st.vrste[f.name] ?? "nepoznato" })),
+          greske: n.filter((x) => x.ozb === "greška").length, upozorenja: n.filter((x) => x.ozb === "upozorenje").length,
+          nalazi: n.slice(0, 120), ai: a === "racun" ? "" : st.ai.slice(0, 30_000),
+        };
+        spremi(LS_ISTORIJA, dodajZapis(ls(LS_ISTORIJA), zapis));
       } catch (e) {
         prijavi(e instanceof DOMException && e.name === "AbortError" ? "Provjera prekinuta." : `Provjera nije uspjela: ${e instanceof Error ? e.message : String(e)}`);
       } finally { zauzet(false); }
