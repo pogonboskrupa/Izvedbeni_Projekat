@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import type { Nalaz } from "./racunskeProvjere";
 
+// Zaglavlje se poredi samo do riječi ODJEL (iza nje su promjenjivi podaci: broj odjela, GJ).
 // Poređenje oblika Word dokumenta s dokumentom koji pravi aplikacija (štampaj/Word verzija): stranica, zaglavlje, tabele, oznake, font, boje.
 // Promjenjivi podaci (brojevi, imena) se ne porede: cifre se normalizuju, a poredi se samo stalni tekst (naslovi, oznake kolona).
 interface El { readonly t: "p" | "tbl"; readonly tekst: string; readonly kolone: readonly number[]; readonly redova: number; readonly celije: readonly string[] }
@@ -36,7 +37,7 @@ export function opisiStrukturu(bytes: Uint8Array): Struktura {
   const boje = [...new Set([...Array.from(sve.matchAll(/<w:shd [^>]*w:fill="([0-9A-Fa-f]{6})"/g), (m) => `pozadina #${m[1]!.toUpperCase()}`), ...Array.from(sve.matchAll(/<w:color w:val="([0-9A-Fa-f]{6})"/g), (m) => `tekst #${m[1]!.toUpperCase()}`)])]
     .filter((b) => !/#(FFFFFF|000000)$/.test(b));
   return {
-    stranica, zaglavlje: norm(zaglavlja.map(tekstXml).join(" ")).split(" odjel ")[0] ?? "", // iza „ODJEL“ su promjenjivi podaci (broj odjela, GJ) slika: (sve.match(/<w:drawing>/g) ?? []).length,
+    stranica, zaglavlje: norm(zaglavlja.map(tekstXml).join(" ")).split(" odjel ")[0] ?? "", slika: (sve.match(/<w:drawing>/g) ?? []).length,
     elementi, font: najcesce(brojiAtr(doc, /w:ascii="([^"]+)"/g)), velicina: najcesce(brojiAtr(doc, /<w:sz w:val="(\d+)"/g)), boje,
   };
 }
