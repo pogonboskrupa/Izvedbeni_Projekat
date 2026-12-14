@@ -1,3 +1,6 @@
+import { uporediOmjer } from "../src/ai/omjerUsporedba";
+import { docxTekst } from "../src/ai/izvuciTekst";
+import { wordBlob as wordBlokova } from "../src/print/blokDocx";
 import { analizaBlob, preporuke } from "../src/print/analizaDok";
 import { prepoznajVrstu, provjeriOdluku } from "../src/ai/vrsta";
 import { test } from "node:test";
@@ -247,4 +250,19 @@ test("provjera: nazivi dokumenata projekta variraju", () => {
   assert.equal(prepoznajVrstu("Naslovnica.docx", ""), "naslovnica");
   assert.equal(prepoznajVrstu("Rješenje.docx", ""), "rjesenje");
   assert.equal(prepoznajVrstu("x.docx", "RJEŠENJE o imenovanju"), "rjesenje");
+});
+
+test("omjer: detaljno poređenje dokumenta s aplikacijom", async () => {
+  const { zbrojiOdjel } = await import("../src/calc/odjel");
+  const { omjerDokument } = await import("../src/print/omjerDok");
+  const mk = (pt1: number) => {
+    const s = { ...defaultState(), doznaka: { BUKVA: [0, 0, 100, 0, 0, 0, 0] }, omjer: { cet: {}, buk: { pt1, gule: 5 }, plem: {}, hrast: {} } };
+    return zbrojiOdjel([{ s, t: izracunaj(odsjek, s, prirast, undefined) }], cjenovnik);
+  };
+  const z = mk(40);
+  const tekst = docxTekst(new Uint8Array(await (await wordBlokova(omjerDokument("1", "X", z, cjenovnik, {}))).arrayBuffer()));
+  assert.deepEqual(uporediOmjer("o.docx", tekst, z, "1").filter((n) => n.ozb === "greška"), []);
+  const drugi = uporediOmjer("o.docx", tekst, mk(50), "1");
+  assert.ok(drugi.some((n) => n.ozb === "greška" && /PT 1/.test(n.poruka) && /40,00/.test(n.poruka) && /50,00/.test(n.poruka)), JSON.stringify(drugi));
+  assert.ok(uporediOmjer("o.docx", tekst, z, "7/1").some((n) => /odjel 7\/1/.test(n.poruka)));
 });

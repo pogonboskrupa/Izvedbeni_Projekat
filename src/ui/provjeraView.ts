@@ -1,4 +1,5 @@
 import { MODELI, pitajClaude } from "../ai/claude";
+import { uporediOmjer } from "../ai/omjerUsporedba";
 import { KOMPLET, LAGANI, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
 import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
 import { tekstFajla } from "../ai/izvuciTekst";
@@ -9,7 +10,7 @@ import { preuzmi } from "../download";
 import { reference } from "./referenca";
 import type { Ctx } from "./context";
 import { fmt, h, kopiraj } from "./dom";
-import { stavkeOdjela } from "./odjel";
+import { stavkeOdjela, zbirOdjela } from "./odjel";
 import { odsjekTekst } from "./tekstView";
 
 const LS_KLJUC = "izvedbeni.apikljuc", LS_PRAVILA = "izvedbeni.provjera", LS_MODEL = "izvedbeni.model", LS_ISTORIJA = "izvedbeni.provjere", LS_GKLJUC = "izvedbeni.geminikljuc", LS_GMODEL = "izvedbeni.geminimodel", LS_DAV = "izvedbeni.davatelj";
@@ -217,7 +218,13 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const racunske = async (): Promise<Nalaz[]> => {
       const procitano = await procitaj();
       for (const d of procitano) st.vrste[d.dok] ??= prepoznajVrstu(d.dok, d.tekst);
-      const nalazi = [...procitano.flatMap((d) => (LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
+      // Omjer: detaljno poređenje količina s omjerom koji aplikacija računa (u Excelu list „ODJEL“, ako postoji).
+      const omjeri = st.saPodacima ? procitano.filter((d) => st.vrste[d.dok] === "omjer").flatMap((d) => {
+        const odjelList = /(^|\n)## List: ODJEL\n([\s\S]*?)(?=\n## List: |$)/.exec(d.tekst)?.[2];
+        const stavke = stavkeOdjela(ctx);
+        return stavke.length ? uporediOmjer(d.dok, odjelList ?? d.tekst, zbirOdjela(ctx, stavke), ctx.odsjek.odjel) : [];
+      }) : [];
+      const nalazi = [...omjeri, ...procitano.flatMap((d) => (LAGANI.includes(st.vrste[d.dok] ?? "nepoznato") ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj, nazivVrste(st.vrste[d.dok]!).toLowerCase()) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
       st.nalazi = nalazi; crtajNalaze();
       return nalazi;
     };

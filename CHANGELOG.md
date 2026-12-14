@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.16.0
+- Provjera projekata: detaljno poređenje Omjera sortimenata (Word ili Excel list „ODJEL“) s omjerom iz aplikacije: odjel, tabele po grupama (četinari, bukva, plemeniti, hrast), svaki sortiment i zbir po količini, procenti, zbirovi kategorija, iskorištenje/otpadak/ukupna masa, redovi koji nedostaju ili su viška.
+
 ## 1.15.0
 - Provjera projekata: AI provjera se može preuzeti u Wordu (Arial 12). Komplet projekta: naslovnica, rješenje, odluka, tekstualni dio, taksacioni podaci, omjer sortimenata, prijava sječe, zapisnik; prepoznavanje tolerira varijante naziva („Omjer“, „Omjer sort.“, „Omjer sortimenata“, „Taks.“…). Naslovnica, rješenje i odluka se lagano provjeravaju. AI dobiva popis vrsta dokumenata i oznaku vrste uz svaki fajl.
 
