@@ -1,5 +1,9 @@
 # Verzije
 
+## 1.10.3
+- Tekstualni dio prema novom uzorku (odjel 44/1): odjel bez odsjeka piše „i nema odsjeka“, a riječ „odsjek 00“ se uvijek zadržava (naslovi, opis, doznaka, tabela GK/površina).
+- Prijava sječe prema novom uzorku: intenziteti sa znakom „%“, ukupno 5 redova u tabeli.
+
 ## 1.10.2
 - Zapisnik prema uzorku: zaglavlje „Revizija:/0“ i „Stranica:/N od M“ u dva reda; tabela mase bez stalnog reda „Smrča“ (samo kad ima mase) i s rezervnim praznim redovima u lišćarima.
 

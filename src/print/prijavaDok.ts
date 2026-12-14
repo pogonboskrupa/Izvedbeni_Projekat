@@ -13,11 +13,11 @@ const SIRINE = SIRINE_RAW.map((w) => Math.round(w * FAKTOR));
 
 const grupe = (t: Taksacija, key: "b" | "c"): [number, number] =>
   [zbir(kolona(poGrupi(t.redovi, true), key)), zbir(kolona(poGrupi(t.redovi, false), key))];
-const postotak = (c: number, b: number): string => (b > 0 && c > 0 ? pr((c / b) * 100, 1) : "");
+const postotak = (c: number, b: number): string => (b > 0 && c > 0 ? `${pr((c / b) * 100, 1)}%` : "");
 
 function red(s: PrijavaStavka): Celija[] {
   const [bC, bL] = grupe(s.t, "b"), [cC, cL] = grupe(s.t, "c");
-  const dozv = (x: number | undefined): string => (x === undefined ? "" : pr(x, 1));
+  const dozv = (x: number | undefined): string => (x === undefined ? "" : `${pr(x, 1)}%`);
   const polja = [`${s.o.odjel}-${String(s.o.odsjek).padStart(2, "0")}`, pr(s.t.povrsina, 1), String(s.o.gk),
     pr(bC, 2, false), pr(bL, 2, false), pr(bC + bL, 2, false), pr(cC, 2, false), pr(cL, 2, false), pr(cC + cL, 2, false),
     dozv(s.t.dozvoljeni.Č), dozv(s.t.dozvoljeni.L), postotak(cC, bC), postotak(cL, bL)];
@@ -33,7 +33,7 @@ function tabela(stavke: readonly PrijavaStavka[]): Tab {
       z("Intenzitet po ŠGO %", { b: true, span: 2 }), z("Ostvareni %", { b: true, span: 2 })],
     [...["Četinari", "Lišćari", "Ukupno", "Četinari", "Lišćari", "Ukupno", "Čet.", "Liš.", "Čet.", "Liš."].map((t) => z(t, { b: true }))],
     Array.from({ length: 13 }, (_, i) => z(`${i + 1}.`, { b: true })),
-    ...stavke.map(red), prazan(), prazan(),
+    ...stavke.map(red), ...Array.from({ length: Math.max(1, 5 - stavke.length) }, prazan), // uzorak: ukupno 5 redova
   ], { pt: 8.5, visina: 360 });
 }
 
