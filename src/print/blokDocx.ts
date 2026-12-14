@@ -30,7 +30,14 @@ function sadrzaj(c: Celija, ptTabele: number, k: Kontekst): Paragraph[] {
   const t = runs(c.t).map((r) => (c.b ? { ...r, b: true } : r));
   if (t.length === 1 && t[0]!.t === "{{stranica}}") {
     const s = Math.round(pt * 2);
-    return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: ["Stranica: ", PageNumber.CURRENT, " od ", PageNumber.TOTAL_PAGES], size: s })] })];
+    // Kao u uzorku: „Stranica:“ i „N od M“ u dva reda.
+    return [
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Stranica:", size: s })] }),
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT, " od ", PageNumber.TOTAL_PAGES], size: s })] }),
+    ];
+  }
+  if (t.length === 1 && t[0]!.t === "Revizija: 0") {
+    return ["Revizija:", "0"].map((x) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: x, size: Math.round(pt * 2) })] }));
   }
   return [new Paragraph({ alignment: POR[c.por ?? "l"], children: t.map((r) => tekstRun(r, pt)) })];
 }

@@ -9,7 +9,7 @@ import { pr, type Polja } from "./polja";
 
 const SKRACENO: Record<string, string> = { "PLEMENITI LIŠĆARI": "Plemeniti lišćari", "OSTALI MEKI LIŠĆARI": "Meki lišćari", "OSTALI TVRDI LIŠĆARI": "Ostali tvrdi lišćari", "OSTALI ČETINARI": "Ostali četinari" };
 const naziv = (v: string): string => SKRACENO[v] ?? v.charAt(0) + v.slice(1).toLowerCase();
-const STALNE = ["JELA", "SMRČA", "BUKVA", "PLEMENITI LIŠĆARI", "OSTALI MEKI LIŠĆARI"];
+const STALNE = ["JELA", "BUKVA", "PLEMENITI LIŠĆARI", "OSTALI MEKI LIŠĆARI"];
 const proc = (x: number, ukupno: number): string => `${pr(ukupno > 0 ? (x / ukupno) * 100 : 0, 0)}%`;
 const c = (t: Celija["t"], o: Partial<Celija> = {}): Celija => ({ t, ...o });
 
@@ -28,7 +28,7 @@ function tabelaMase(redovi: readonly Red[]): Tab {
   return tab([2453, 2452, 2947, 1958], [
     [c("Vrsta drveta", { por: "c" }), c("Sveukupna drvna masa", { por: "c" }), c([tx("Krupno drvo m"), tx("3", { sup: true })], { por: "c" }), c("%", { por: "c" })],
     ...cet.map((v) => red(v)), suma("Suma četinari", zbirVrsta(cet)),
-    ...lis.map((v) => red(v)), suma("Suma lišćara", zbirVrsta(lis)),
+    ...lis.map((v) => red(v)), ...Array.from({ length: Math.max(0, 6 - lis.length) }, () => [c(""), c("-", { por: "c" }), c(""), c("")]), suma("Suma lišćara", zbirVrsta(lis)),
     suma("Suma svih vrsta", ukupno),
   ], { pt: 11, isprekidano: true, visina: 280 });
 }

@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.10.2
+- Zapisnik prema uzorku: zaglavlje „Revizija:/0“ i „Stranica:/N od M“ u dva reda; tabela mase bez stalnog reda „Smrča“ (samo kad ima mase) i s rezervnim praznim redovima u lišćarima.
+
 ## 1.10.1
 - Jasna poruka kad API račun nema kredita.
 
