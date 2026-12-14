@@ -65,15 +65,36 @@ function karticaGrupe(ctx: Ctx, pocetak: OmjerGrupe, refresh: () => void): { el:
 export function omjerView(ctx: Ctx): HTMLElement {
   const kontrole = h("div");
   const pocetak = omjerZa(ctx);
+  const stat = (label: string, value: string, sub: string, bad = false): HTMLElement =>
+    h("div", { className: bad ? "stat bad" : "stat" }, h("span", {}, label), h("strong", {}, value), h("small", {}, sub));
+  const sazetak = h("div", { className: "stats" });
+  const crtajSazetak = (grupe: readonly OmjerGrupe[]): void => {
+    const z = (k: "doznaka" | "iskoristenje" | "otpadak" | "prihod" | "naPanju"): number => grupe.reduce((a, g) => a + g[k], 0);
+    const dz = z("doznaka"), isk = z("iskoristenje");
+    sazetak.replaceChildren(
+      stat("Doznaka", fmt(dz), "m³"), stat("Iskorištenje", fmt(isk), dz > 0 ? pct((isk / dz) * 100) : "–"),
+      stat("Otpadak", fmt(z("otpadak")), dz > 0 ? pct((z("otpadak") / dz) * 100) : "–", z("otpadak") < -0.005),
+      stat("Prihod", fmt(z("prihod")), "KM"), stat("Vrijednost na panju", fmt(z("naPanju")), "KM"));
+  };
   const refresh = (): void => {
     const o = omjerZa(ctx);
     kontrole.replaceChildren(upozorenja(o.upozorenja));
+    crtajSazetak(o.grupe);
     o.grupe.forEach((g, i) => kartice[i]!.update(g));
   };
   const kartice = pocetak.grupe.map((g) => karticaGrupe(ctx, g, refresh));
   // Hrast se prikazuje posebno samo kad ga ima u doznaci (unos u Taksacionim podacima).
   pocetak.grupe.forEach((g, i) => { if (g.grupa === "hrast") kartice[i]!.el.hidden = g.doznaka <= 0 && g.iskoristenje <= 0; });
   kontrole.replaceChildren(upozorenja(pocetak.upozorenja));
-  return h("div", { className: "stack" },
-    kontrole, h("div", { className: "cards" }, ...kartice.map((k) => k.el)), omjerStampa(ctx));
+  crtajSazetak(pocetak.grupe);
+  const o = ctx.odsjek, s = stanje(ctx);
+  const cip = (t: string): HTMLElement => h("span", { className: "cip" }, t);
+  const hero = h("section", { className: "hero" },
+    h("div", {}, h("h2", {}, `Omjer sortimenata · odjel ${o.odjel}, odsjek ${o.odsjek}`), h("div", { className: "podnaslov" }, `GJ ${o.gjBr} ${o.gj}`)),
+    h("div", { className: "cipovi" }, cip(`GK ${o.gk}`), cip(`površina ${fmt(s.povrsina ?? o.povrsina, 2)} ha`),
+      ...pocetak.grupe.filter((g) => g.doznaka > 0).map((g) => cip(`${NAZIV_GRUPE[g.grupa]}: ${fmt(g.doznaka)} m³`))));
+  const sekcija = (br: number, naslov: string): HTMLElement => h("h2", { className: "sekcija" }, h("span", {}, String(br)), naslov);
+  return h("div", { className: "stack" }, hero, sazetak,
+    sekcija(1, "Sortimenti po grupama drveća"), kontrole, h("div", { className: "cards" }, ...kartice.map((k) => k.el)),
+    sekcija(2, "Štampa za odjel"), omjerStampa(ctx));
 }

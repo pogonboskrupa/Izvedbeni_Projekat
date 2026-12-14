@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.9.2
+- Omjer sortimenata redizajniran: zaglavlje odsjeka, kartice sažetka (doznaka, iskorištenje, otpadak, prihod, vrijednost na panju) koje se ažuriraju pri unosu, numerisane sekcije, istaknuti naslovi grupa.
+
 ## 1.9.1
 - Taksacioni podaci redizajniran: istaknuto zaglavlje odsjeka (odjel, odsjek, GJ, GK, površina, sklop, izvor, prirast), numerisane sekcije, istaknuta zaglavlja tabela i kartice sažetka. Izbor GJ/odjela/odsjeka je istaknut u svim tabovima.
 
