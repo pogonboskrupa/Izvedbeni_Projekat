@@ -284,7 +284,7 @@ test("vlake: prosjek = zbir dužina / broj vlaka", () => {
   assert.deepEqual(provjeriVlake("v.docx", ok), []);
   const lose = ok.replace("| 300", "| 250").replace("Ukupno | | 900", "Ukupno | | 950");
   const n = provjeriVlake("v.docx", lose);
-  assert.ok(n.some((x) => /Prosječna dužina vlake piše 250,0 m.*daje 300,0 m/.test(x.poruka)));
+  assert.ok(n.some((x) => /Prosječna dužina vlake piše 250 m.*daje 300,0 m/.test(x.poruka)));
   assert.ok(n.some((x) => /Ukupna dužina piše 950,0 m.*900,0 m/.test(x.poruka)));
   assert.ok(provjeriVlake("v.docx", "1\tV-1\t0,35\n2\tV-2\t0,45").some((x) => /kilometrima/.test(x.poruka)));
   assert.equal(prepoznajVrstu("Vlake.xlsx", ""), "vlake");
@@ -294,5 +294,9 @@ test("vlake: stvarni oblik dokumenta (R/B | BROJ VLAKE | DUŽINA) i zaokružen p
   const t = "DUŽINA TRAKTORSKIH VLAKA\nR/B | BROJ VLAKE | DUŽINA ( m )\n1. | 1 | 420\n2. | 2 | 560\n3. | 2.1 | 110\n4. | 2.2 | 300\nUKUPNO: | 1390\nProsječna dužina vlaka iznosi: 350 metara.";
   assert.deepEqual(provjeriVlake("Vlake.docx", t), []); // 1390 / 4 = 347,5 ≈ 350
   assert.ok(provjeriVlake("Vlake.docx", t.replace("350 metara", "400 metara")).some((n) => n.ozb === "greška"));
+  const sa = (zbir: number, tvrdnja: number): string => `R/B | BROJ VLAKE | DUŽINA ( m )\n1. | 1 | ${zbir - 100}\n2. | 2 | 100\nUKUPNO: | ${zbir}\nProsječna dužina vlaka iznosi: ${tvrdnja} metara.`;
+  assert.deepEqual(provjeriVlake("v", sa(608, 300)), []); // 304 → 300
+  assert.deepEqual(provjeriVlake("v", sa(612, 310)), []); // 306 → 310
+  assert.ok(provjeriVlake("v", sa(612, 300)).some((n) => n.ozb === "greška"));
   assert.equal(prepoznajVrstu("Vlake.docx", t), "vlake");
 });

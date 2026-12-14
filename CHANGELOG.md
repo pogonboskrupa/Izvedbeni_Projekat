@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.18.2
+- Vlake: prosječna dužina se zaokružuje na najbliže 10 m (304 → 300, 306 → 310); navedena vrijednost djeljiva sa 10 mora biti jednaka zaokruženom prosjeku, inače greška.
+
 ## 1.18.1
 - Vlake prema stvarnom uzorku: čita se rečenica „Prosječna dužina vlaka iznosi: 350 metara.“; zaokružen prosjek (do 5 m razlike kad je navedena vrijednost djeljiva sa 5) se ne prijavljuje kao greška.
 

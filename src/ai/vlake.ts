@@ -49,9 +49,11 @@ export function provjeriVlake(dok: string, tekst: string): Nalaz[] {
   for (const s of v.stavke) { const k = bez(s.naziv); if (vidjeno.has(k)) nal("upozorenje", `Vlaka „${s.naziv}“ se pojavljuje više puta u spisku.`); vidjeno.add(k); }
   if (v.brojNaveden !== null && v.brojNaveden !== n) nal("greška", `Navedeno je ${f(v.brojNaveden, 0)} vlaka, a u spisku ih je ${n}.`);
   if (v.ukupno !== null && Math.abs(v.ukupno * mul - zbir) > 1) nal("greška", `Ukupna dužina piše ${f(v.ukupno * mul)} m, a zbir dužina iz spiska je ${f(zbir)} m.`);
-  // Prosjek se u dokumentima zaokružuje (npr. 346,9 → 350 m): do 5 m razlike je prihvatljivo ako je navedena vrijednost zaokružena na 5 m.
-  const tol = v.prosjek !== null && (v.prosjek * mul) % 5 === 0 ? 5 : 1;
-  if (v.prosjek !== null && Math.abs(v.prosjek * mul - pros) > tol) nal("greška", `Prosječna dužina vlake piše ${f(v.prosjek * mul)} m, a zbir ${f(zbir)} m podijeljen s ${n} vlaka daje ${f(pros)} m.`);
+  // Prosjek se zaokružuje na najbliže 10 m (304 → 300, 306 → 310): ako je navedena vrijednost djeljiva sa 10, mora biti jednaka zaokruženom.
+  if (v.prosjek !== null) {
+    const naveden = v.prosjek * mul, zaokruzen = Math.round(pros / 10) * 10, okrugao = naveden % 10 === 0;
+    if (okrugao ? naveden !== zaokruzen : Math.abs(naveden - pros) > 1) nal("greška", `Prosječna dužina vlake piše ${f(naveden, 0)} m, a zbir ${f(zbir, 0)} m podijeljen s ${n} vlaka daje ${f(pros)} m (zaokruženo ${f(zaokruzen, 0)} m).`);
+  }
   if (v.prosjek === null) nal("upozorenje", `Prosječna dužina vlake nije navedena; iz spiska: ${f(zbir)} m / ${n} = ${f(pros)} m.`);
   return out;
 }
