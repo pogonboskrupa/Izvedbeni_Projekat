@@ -1,6 +1,8 @@
 import { MODELI, pitajClaude } from "../ai/claude";
 import { tekstFajla } from "../ai/izvuciTekst";
 import { sveProvjere, type Nalaz } from "../ai/racunskeProvjere";
+import { ocjenaPodudarnosti, opisiStrukturu, uporediStrukturu } from "../ai/struktura";
+import { reference } from "./referenca";
 import type { Ctx } from "./context";
 import { fmt, h, kopiraj } from "./dom";
 import { stavkeOdjela } from "./odjel";
@@ -145,8 +147,23 @@ export function provjeraView(ctx: Ctx): HTMLElement {
 
     const procitaj = async (): Promise<{ dok: string; tekst: string }[]> =>
       Promise.all(st.fajlovi.map(async (f) => ({ dok: f.name, tekst: tekstFajla(f.name, new Uint8Array(await f.arrayBuffer())) })));
+    // Oblik: svaki .docx se poredi s dokumentom koji aplikacija sama pravi (prijava, zapisnik, omjer, taksacija, tekstualni dio).
+    const oblik = async (): Promise<Nalaz[]> => {
+      const docx = st.fajlovi.filter((f) => /\.docx$/i.test(f.name));
+      if (!docx.length) return [];
+      const refs = await reference(ctx);
+      const out: Nalaz[] = [];
+      for (const f of docx) {
+        const up = opisiStrukturu(new Uint8Array(await f.arrayBuffer()));
+        const ocjene = refs.map((r) => ({ r, o: ocjenaPodudarnosti(r.struktura, up) })).sort((a, b) => b.o - a.o);
+        const najbolja = ocjene[0];
+        if (!najbolja || najbolja.o < 0.25) { out.push({ ozb: "upozorenje", dok: f.name, poruka: `[oblik] Dokument nije prepoznat kao nijedan od dokumenata aplikacije (najbolje poklapanje ${Math.round((najbolja?.o ?? 0) * 100)} %), oblik nije provjeren.` }); continue; }
+        out.push(...uporediStrukturu(f.name, `${najbolja.r.naziv}, poklapanje oznaka ${Math.round(najbolja.o * 100)} %`, najbolja.r.struktura, up));
+      }
+      return out;
+    };
     const racunske = async (): Promise<Nalaz[]> => {
-      const nalazi = (await procitaj()).flatMap((d) => sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null));
+      const nalazi = [...(await procitaj()).flatMap((d) => sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null)), ...(await oblik())];
       st.nalazi = nalazi; crtajNalaze();
       return nalazi;
     };

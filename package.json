@@ -1,6 +1,6 @@
 {
   "name": "izvedbeni-projekat",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "private": true,
   "scripts": {
     "typecheck": "tsc -p .",

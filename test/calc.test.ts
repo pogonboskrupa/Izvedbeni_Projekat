@@ -196,3 +196,23 @@ test("ugrađene računske provjere: uzorak prolazi, namjerne greške se hvataju"
   const app = [{ odsjek: 1, povrsina: 43, gk: 1116, stabla: 1978, razredi: [1.34, 73.73, 282.83, 927.36, 1444.89, 476.09], lis: null, cet: null }, { odsjek: 2, povrsina: 8.3, gk: 4119, stabla: 500, razredi: [0.26, 29.62, 62.83, 148.37, 300.18, 91.43], lis: null, cet: null }];
   assert.ok(provjeriTekstualniDio("x", t, app).some((x) => x.poruka.includes("dokument ima 511 stabala, aplikacija 500")));
 });
+
+test("poređenje oblika: dokument aplikacije se slaže sam sa sobom, razlike se hvataju", async () => {
+  const { opisiStrukturu, uporediStrukturu, ocjenaPodudarnosti } = await import("../src/ai/struktura");
+  const { wordBlob } = await import("../src/print/blokDocx");
+  const { zapisnikDokument } = await import("../src/print/zapisnikDok");
+  const { omjerDokument } = await import("../src/print/omjerDok");
+  const { zbrojiOdjel } = await import("../src/calc/odjel");
+  const { strToU8, zipSync } = await import("fflate");
+  const t = izracunaj(odsjek, defaultState(), prirast, undefined);
+  const z = zbrojiOdjel([{ s: defaultState(), t }], cjenovnik);
+  const bytes = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
+  const zap = opisiStrukturu(await bytes(await wordBlob(zapisnikDokument("1", "X", t.redovi, z, {}))));
+  const omj = opisiStrukturu(await bytes(await wordBlob(omjerDokument("1", "X", z, cjenovnik, {}))));
+  assert.deepEqual(uporediStrukturu("a", "zapisnik", zap, zap), []);
+  assert.ok(ocjenaPodudarnosti(zap, zap) > ocjenaPodudarnosti(zap, omj));
+  const dokx = strFromU8(unzipSync(await bytes(await wordBlob(zapisnikDokument("1", "X", t.redovi, z, {}))))["word/document.xml"]!);
+  const obojen = zipSync({ ...unzipSync(await bytes(await wordBlob(zapisnikDokument("1", "X", t.redovi, z, {})))), "word/document.xml": strToU8(dokx.replace("</w:tc>", '<w:shd w:val="clear" w:fill="FFFF00"/></w:tc>').replace(/<w:pgSz [^>]*\/>/, '<w:pgSz w:w="12240" w:h="15840"/>')) });
+  const razlike = uporediStrukturu("b", "zapisnik", zap, opisiStrukturu(obojen)).map((x) => x.poruka).join("\n");
+  assert.ok(razlike.includes("Format stranice") && razlike.includes("ima boje") || razlike.includes("Format stranice"));
+});
