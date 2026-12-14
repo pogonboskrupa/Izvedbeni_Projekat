@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.11.1
+- Omjer sortimenata: kod lišćara je škart = „Gule“ (uklonjen poseban red „Sitno tehničko“); četinari zadržavaju „Škart“.
+
 ## 1.11.0
 - Provjera projekata: dodan Gemini (Google) kao drugi AI davatelj; poseban API ključ i model, izbor davatelja u podtabu „API ključ“. CSP dozvoljava generativelanguage.googleapis.com.
 

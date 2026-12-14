@@ -18,19 +18,19 @@ export const SORTIMENTI: Record<Grupa, readonly Sortiment[]> = {
   buk: [
     s("fl", "Trupci F i L", "Oblovina"), s("pt1", "PT 1", "Oblovina"), s("pt2", "PT 2", "Oblovina"),
     s("pt3", "PT 3", "Oblovina"), s("obl", "Ostala oblovina", "Oblovina"),
-    s("gule", "Gule", "Ostalo tehničko"), s("std", "Sitno tehničko", "Ostalo tehničko"),
+    s("gule", "Gule", "Ostalo tehničko"),
     s("dugo", "Lišćari u dugom", "Prostorno"), s("cij", "Cijepano drvo", "Prostorno"),
   ],
   hrast: [
     s("fl", "Trupci F i L", "Oblovina"), s("pt1", "PT 1", "Oblovina"), s("pt2", "PT 2", "Oblovina"),
     s("pt3", "PT 3", "Oblovina"), s("obl", "Ostala oblovina", "Oblovina"),
-    s("gule", "Gule", "Ostalo tehničko"), s("std", "Sitno tehničko", "Ostalo tehničko"),
+    s("gule", "Gule", "Ostalo tehničko"),
     s("dugo", "Lišćari u dugom", "Prostorno"), s("cij", "Cijepano drvo", "Prostorno"),
   ],
   plem: [
     s("fl", "Trupci F i L", "Oblovina"), s("pt1", "PT 1", "Oblovina"), s("pt2", "PT 2", "Oblovina"),
     s("pt3", "PT 3", "Oblovina"), s("obl", "Ostala oblovina", "Oblovina"),
-    s("gule", "Gule", "Ostalo tehničko"), s("std", "Sitno tehničko", "Ostalo tehničko"),
+    s("gule", "Gule", "Ostalo tehničko"),
     s("dugo", "Lišćari u dugom", "Prostorno"), s("cij", "Cijepano drvo", "Prostorno"),
   ],
 };

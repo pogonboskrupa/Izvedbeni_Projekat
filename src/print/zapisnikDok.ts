@@ -40,7 +40,7 @@ function sortimenti(g: Grupa, z: OdjelZbir): { redovi: Redak[]; doz: number; otp
   const ids = (kat: string): number => SORTIMENTI[g].filter((s) => s.kat === kat).reduce((a, s) => a + q(s.id), 0);
   const obla = ids("Oblovina") + q("rd") + q("tt") + q("sip");
   const prostorno = q("dugo") + q("cij");
-  const ostalo = g === "cet" ? q("jam") + q("std") : q("gule") + q("std");
+  const ostalo = g === "cet" ? q("jam") + q("std") : q("gule");
   const neto = obla + prostorno + ostalo, doz = z.doznaka[g];
   const cet = g === "cet";
   return {
