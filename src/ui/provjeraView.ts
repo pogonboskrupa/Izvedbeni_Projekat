@@ -1,4 +1,5 @@
 import { MODELI, pitajClaude } from "../ai/claude";
+import { KOMPLET, nazivVrste, prepoznajVrstu, provjeriOdluku, type Vrsta } from "../ai/vrsta";
 import { GEMINI_MODELI, pitajGemini } from "../ai/gemini";
 import { tekstFajla } from "../ai/izvuciTekst";
 import { sveProvjere, type Nalaz } from "../ai/racunskeProvjere";
@@ -37,7 +38,7 @@ const kontrolniPodaci = (ctx: Ctx): string => {
 };
 
 // Stanje se pamti između ponovnih crtanja (promjena podtaba).
-const st = { pod: "provjera" as "provjera" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true, filter: "sve" as "sve" | "greška" | "upozorenje" };
+const st = { pod: "provjera" as "provjera" | "pravila" | "kljuc" | "istorija", fajlovi: [] as File[], nalazi: null as Nalaz[] | null, ai: "", status: "", saPodacima: true, filter: "sve" as "sve" | "greška" | "upozorenje", vrste: {} as Record<string, Vrsta> };
 const POD = [["provjera", "Provjera"], ["pravila", "Pravila"], ["kljuc", "API ključ"], ["istorija", "Istorija"]] as const;
 const maska = (k: string): string => (k ? `${k.slice(0, 7)}…${k.slice(-4)}` : "nije sačuvan");
 
@@ -124,6 +125,13 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     const dodajFajlove = (lista: Iterable<File>): void => {
       const dobri = [...lista].filter((f) => /\.(docx|xlsx)$/i.test(f.name));
       st.fajlovi = [...st.fajlovi.filter((x) => !dobri.some((d) => d.name === x.name)), ...dobri]; st.nalazi = null; crtaj();
+      void odredi(dobri);
+    };
+    const odredi = async (lista: readonly File[]): Promise<void> => {
+      for (const f of lista) {
+        try { st.vrste[f.name] = prepoznajVrstu(f.name, tekstFajla(f.name, new Uint8Array(await f.arrayBuffer()))); } catch { st.vrste[f.name] = prepoznajVrstu(f.name, ""); }
+      }
+      crtaj();
     };
     const unos = h("input", { type: "file", multiple: true, accept: ".docx,.xlsx" });
     unos.onchange = () => { dodajFajlove(unos.files ?? []); };
@@ -155,7 +163,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
         ukloni.onclick = () => { st.fajlovi = st.fajlovi.filter((_, j) => j !== i); st.nalazi = null; crtaj(); };
         const stanje = !n ? h("span", { className: "bedz" }, "nije provjeren") : svi.length ? h("span", { className: "alati" }, h("span", { className: `bedz ${gf ? "greska" : "ok"}` }, `${gf} grešaka`), h("span", { className: `bedz ${uf ? "upoz" : "ok"}` }, `${uf} upozorenja`)) : h("span", { className: "bedz ok" }, "bez nalaza");
         return h("section", { className: "block stack pv-fajl" },
-          h("div", { className: "blockhead" }, h("span", { className: "ai-fajl" }, `${/\.xlsx$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), stanje, ukloni),
+          h("div", { className: "blockhead" }, h("span", { className: "ai-fajl" }, `${/\.xlsx$/i.test(f.name) ? "📊" : "📄"} ${f.name}`), h("small", {}, kb(f.size)), h("span", { className: `bedz vrsta${st.vrste[f.name] === "nepoznato" ? " upoz" : ""}` }, nazivVrste(st.vrste[f.name] ?? "nepoznato")), stanje, ukloni),
           ...(lista.length ? [h("ul", { className: "nalazi" }, ...lista.map((x) => h("li", { className: x.ozb === "greška" ? "greska" : "upoz" }, h("span", { className: `bedz ${x.ozb === "greška" ? "greska" : "upoz"}` }, x.ozb), h("span", {}, x.poruka))))]
             : n ? [h("p", { className: "note" }, svi.length ? "Nema nalaza za izabrani filter." : "Računske provjere nisu našle ništa u ovom fajlu.")] : []));
       });
@@ -172,6 +180,7 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       const refs = await reference(ctx);
       const out: Nalaz[] = [];
       for (const f of docx) {
+        if (st.vrste[f.name] === "odluka") continue; // odluka nema uzorak oblika; vidi provjeriOdluku
         const up = opisiStrukturu(new Uint8Array(await f.arrayBuffer()));
         const ocjene = refs.map((r) => ({ r, o: ocjenaPodudarnosti(r.struktura, up) })).sort((a, b) => b.o - a.o);
         const najbolja = ocjene[0];
@@ -181,7 +190,9 @@ export function provjeraView(ctx: Ctx): HTMLElement {
       return out;
     };
     const racunske = async (): Promise<Nalaz[]> => {
-      const nalazi = [...(await procitaj()).flatMap((d) => sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null)), ...(await oblik())];
+      const procitano = await procitaj();
+      for (const d of procitano) st.vrste[d.dok] ??= prepoznajVrstu(d.dok, d.tekst);
+      const nalazi = [...procitano.flatMap((d) => (st.vrste[d.dok] === "odluka" ? provjeriOdluku(d.dok, d.tekst, ctx.odsjek.odjel, ctx.odsjek.gj) : sveProvjere(d.dok, d.tekst, st.saPodacima ? podaciApp() : null))), ...(await oblik())];
       st.nalazi = nalazi; crtajNalaze();
       return nalazi;
     };
@@ -231,6 +242,12 @@ export function provjeraView(ctx: Ctx): HTMLElement {
     return h("div", { className: "stack" },
       h("section", { className: "block stack pv-vrh" }, h("h3", {}, "Provjera fajlova"), zona,
         h("div", { className: "alati" }, bRacun, bAi, bSve, bStop, h("label", { className: "inline" }, saPodacima, ` uporedi s podacima odjela ${ctx.odsjek.odjel} iz aplikacije`)), status),
+      h("section", { className: "block stack" }, h("h3", {}, `Komplet dokumentacije, odjel ${ctx.odsjek.odjel}`),
+        h("div", { className: "pv-komplet" }, ...KOMPLET.map(([id, naziv]) => {
+          const fajlovi = st.fajlovi.filter((f) => st.vrste[f.name] === id);
+          return h("div", { className: `pv-dokstavka ${fajlovi.length ? "ima" : ""}` }, h("b", {}, `${fajlovi.length ? "✓" : "○"} ${naziv}`),
+            h("small", {}, fajlovi.length ? fajlovi.map((f) => f.name).join(", ") : id === "odluka" ? "nije dodana (skoro bez provjere)" : "nije dodan"));
+        }))),
       h("h3", {}, "Nalazi po fajlovima"), nalaziEl,
       h("section", { className: "block stack" }, h("div", { className: "blockhead" }, h("h3", {}, "AI provjera"), kopija), aiEl));
   }

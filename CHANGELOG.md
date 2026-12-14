@@ -1,5 +1,8 @@
 # Verzije
 
+## 1.13.0
+- Provjera projekata: odluka je dio dokumentacije. Novi panel „Komplet dokumentacije“ (odluka, tekstualni dio, taksacioni podaci, omjer, prijava, zapisnik) pokazuje šta je dodano; svaki fajl dobija oznaku prepoznate vrste. Odluka se provjerava lagano (odjel, GJ, neispunjena polja, datum) i ne poredi se s oblikom dokumenta.
+
 ## 1.12.1
 - Provjera projekata: gore „Provjera fajlova“ (upload + dugmad), ispod nalazi po fajlovima — svaki fajl je kartica jedna ispod druge s nalazima odmah ispod njega, brojačem grešaka/upozorenja i dugmetom Ukloni.
 

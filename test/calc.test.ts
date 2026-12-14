@@ -1,3 +1,4 @@
+import { prepoznajVrstu, provjeriOdluku } from "../src/ai/vrsta";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { izracunaj, doznakaPoGrupi, intenzitet } from "../src/calc/taksacija";
@@ -215,4 +216,15 @@ test("poređenje oblika: dokument aplikacije se slaže sam sa sobom, razlike se 
   const obojen = zipSync({ ...unzipSync(await bytes(await wordBlob(zapisnikDokument("1", "X", t.redovi, z, {})))), "word/document.xml": strToU8(dokx.replace("</w:tc>", '<w:shd w:val="clear" w:fill="FFFF00"/></w:tc>').replace(/<w:pgSz [^>]*\/>/, '<w:pgSz w:w="12240" w:h="15840"/>')) });
   const razlike = uporediStrukturu("b", "zapisnik", zap, opisiStrukturu(obojen)).map((x) => x.poruka).join("\n");
   assert.ok(razlike.includes("Format stranice") && razlike.includes("ima boje") || razlike.includes("Format stranice"));
+});
+
+test("provjera: vrsta dokumenta i odluka", () => {
+  assert.equal(prepoznajVrstu("Odluka_44-1.docx", ""), "odluka");
+  assert.equal(prepoznajVrstu("x.docx", "O D L U K A\no doznaci"), "odluka");
+  assert.equal(prepoznajVrstu("a.docx", "Z A P I S N I K\no pregledu odjela"), "nepoznato");
+  assert.equal(prepoznajVrstu("a.docx", "Zapisnik o pregledu doznake"), "zapisnik");
+  const ok = provjeriOdluku("o.docx", "ODLUKA o doznaci stabala u odjelu 44/1 G.J. RISOVAC-KRUPA, Bosanska Krupa, 1.10.2026. godine. Ova odluka stupa na snagu danom donošenja.", "44/1", "RISOVAC KRUPA");
+  assert.equal(ok.length, 0);
+  const lose = provjeriOdluku("o.docx", "ODLUKA o doznaci stabala u odjelu 144/10 G.J. UNAC, polje ______ ovdje, bez ikakvog drugog sadržaja u tekstu za provjeru.", "44/1", "RISOVAC KRUPA");
+  assert.ok(lose.length >= 3);
 });
