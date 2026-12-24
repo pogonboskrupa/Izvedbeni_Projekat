@@ -2,10 +2,10 @@ import { IZNOS_DODATAK_M, nazivKategorije, SKALE, type Ocjena, type Skala, type 
 import { izracunajTroskove, type UsloviZone } from "../calc/troskovi";
 import { usluge } from "../calc/cjenovnikFajl";
 import { brojZona, distancaVlaka, izPodataka, MAX_ZONA, nazivZone, poljeZone, zone, type Zona } from "../calc/zone";
-import { aktivniCjenovnik } from "../cjenovnikDb";
+import { cjenovnikZa } from "../cjenovnikDb";
 import { parseBroj } from "../parse";
 import { kategorizacijaDokument } from "../print/kategorizacijaDok";
-import type { Ctx } from "./context";
+import { godinaOdjela, type Ctx } from "./context";
 import { dokumentAkcije, imeFajla, poljaObrasca } from "./dokument";
 import { fmt, h } from "./dom";
 import { odjelUpozorenja, stavkeOdjela, zbirOdjela } from "./odjel";
@@ -103,7 +103,7 @@ export function kategorizacijaView(ctx: Ctx): HTMLElement {
 
   // ---- troškovi po cjenovniku usluga ----
   const troskovi = (z: readonly Zona[]): HTMLElement => {
-    const fajl = aktivniCjenovnik();
+    const fajl = cjenovnikZa(godinaOdjela(ctx));
     if (!fajl) {
       const b = h("button", { type: "button", className: "ghost" }, "Otvori Cjenovnik");
       b.onclick = () => ctx.idi("Cjenovnik");

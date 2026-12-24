@@ -1,7 +1,7 @@
 import { zbrojiOdjel, type OdjelZbir } from "../calc/odjel";
 import type { Taksacija } from "../calc/taksacija";
 import { odsjekId, type Odsjek, type OdsjekState } from "../types";
-import { omjerZa, stanje, taksacijaZa, type Ctx } from "./context";
+import { cijeneOdjela, omjerZa, stanje, taksacijaZa, type Ctx } from "./context";
 import type { Omjer } from "../calc/omjer";
 
 export interface Stavka { readonly o: Odsjek; readonly s: OdsjekState; readonly t: Taksacija; readonly om: Omjer; readonly id: string }
@@ -14,8 +14,7 @@ export const stavkeOdjela = (ctx: Ctx): Stavka[] => ctx.data.odsjeci
     return { o, s: stanje(c), t: taksacijaZa(ctx.data, o, stanje(c)), om: omjerZa(c), id: odsjekId(o) };
   });
 
-export const zbirOdjela = (ctx: Ctx, stavke: readonly Stavka[]): OdjelZbir => zbrojiOdjel(stavke, ctx.store.cjenovnik());
-export const kljucOdjela = (o: Odsjek): string => `${o.gjBr}_${o.odjel.replace(/\//g, "~")}`;
+export const zbirOdjela = (ctx: Ctx, stavke: readonly Stavka[]): OdjelZbir => zbrojiOdjel(stavke, cijeneOdjela(ctx));
 
 // Prije štampe: odsjek koji ima zalihu u elaboratu, a nema unos, ne ulazi u zbir odjela – to treba biti vidljivo.
 export function odjelUpozorenja(stavke: readonly Stavka[], uzmiOmjer: boolean): HTMLElement {

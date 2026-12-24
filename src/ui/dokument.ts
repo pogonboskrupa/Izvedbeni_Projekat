@@ -4,8 +4,7 @@ import { htmlDokument } from "../print/blokHtml";
 import { wordBlob } from "../print/blokDocx";
 import type { Polja } from "../print/polja";
 import { h } from "./dom";
-import type { Ctx } from "./context";
-import { kljucOdjela } from "./odjel";
+import { kljucOdjela, type Ctx } from "./context";
 
 const GLOBALNA = new Set(["clan1", "clan2", "clan3", "prisutan", "odluka", "obnova", "mjere", "izvlacenje", "projektant", "direktor", "mjesto", "doznacio1", "doznacio2"]);
 

@@ -15,13 +15,13 @@ copyFileSync("src/print/print.css", "dist/print.css");
 // Elaborat objavljen uz aplikaciju (data/elaborat.json) učitava se automatski.
 if (existsSync("data/elaborat.json")) copyFileSync("data/elaborat.json", "dist/elaborat.json");
 
-// Najnoviji cjenovnik (po godini u imenu) se pretvara pri gradnji: za novu godinu je dovoljno dodati fajl. Neispravan fajl zaustavlja objavu.
+// Objavljuju se cjenovnici svih godina, jer stari projekti ostaju na svom: za novu godinu je dovoljno dodati fajl. Neispravan fajl zaustavlja objavu.
 const DIR = "Pregled_po_odsjecima";
 const cjenovnici = existsSync(DIR) ? readdirSync(DIR).filter((f) => /^CJENOVNIK_\d{4}_KOMPLETAN\.json$/.test(f)).sort() : [];
 if (cjenovnici.length) {
   const { outputFiles } = await build({ entryPoints: ["src/calc/cjenovnikJson.ts"], bundle: true, format: "esm", write: false });
   const { izJsona } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
-  writeFileSync("dist/cjenovnik.json", JSON.stringify(izJsona(JSON.parse(readFileSync(`${DIR}/${cjenovnici.at(-1)}`, "utf8")), 0)));
+  writeFileSync("dist/cjenovnici.json", JSON.stringify(cjenovnici.map((f) => izJsona(JSON.parse(readFileSync(`${DIR}/${f}`, "utf8")), 0))));
 }
 
 // Uzorak tekstualnog dijela (Word) koji tab "Tekstualni dio" popunjava.

@@ -10,7 +10,7 @@ import { obrazac, sistemZa } from "../print/model";
 import { napraviTekst } from "../print/tekstDok";
 import { zbir } from "../calc/vals";
 import { kolona } from "../calc/taksacija";
-import type { Ctx } from "./context";
+import { cijeneOdjela, type Ctx } from "./context";
 import { poljaObrasca } from "./dokument";
 import { stavkeOdjela, zbirOdjela } from "./odjel";
 import { odsjekTekst, ucitaj } from "./tekstView";
@@ -25,7 +25,7 @@ export async function reference(ctx: Ctx): Promise<Referenca[]> {
   const lista: [string, () => Promise<Uint8Array>][] = [
     ["Prijava sječe", async () => bajtovi(await wordBlob(prijavaDokument(o, stavke.filter((x) => zbir(kolona(x.t.redovi, "c")) > 0), polja)))],
     ["Zapisnik o pregledu doznake", async () => bajtovi(await wordBlob(zapisnikDokument(o.odjel, o.gj, stavke.flatMap((x) => x.t.redovi), z, polja)))],
-    ["Omjer sortimenata", async () => bajtovi(await wordBlob(omjerDokument(o.odjel, o.gj, z, ctx.store.cjenovnik(), polja)))],
+    ["Omjer sortimenata", async () => bajtovi(await wordBlob(omjerDokument(o.odjel, o.gj, z, cijeneOdjela(ctx), polja)))],
     // Bez unesenog spiska oblik se poredi s jednim redom, da rečenica o prosjeku ima broj.
     ["Vlake", async () => { const v = citajSpisak(polja.vl); return bajtovi(await wordBlob(vlakeDokument(o.odjel, o.gj, v.length ? v : [{ broj: "1", duzina: 100, zona: 0 }]))); }],
     ["Taksacioni elementi (obrazac)", async () => bajtovi(await obrazacBlob(obrazac(stavke[0]!.o, stavke[0]!.t, sistemZa(o.gk))))],

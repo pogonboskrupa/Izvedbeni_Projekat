@@ -42,6 +42,12 @@ export function parseCjenovnik(x: unknown, base: Cjenovnik = prazanCjenovnik()):
   })));
 }
 
+// Stari zapis ima jedan cjenovnik (čuva se pod ključem ""), novi po godinama.
+export function parseCjenovnici(x: unknown, base?: Cjenovnik): Record<string, Cjenovnik> {
+  const m = obj(x), poGodini = Object.entries(obj(m.cjenovnici)).filter(([g]) => /^(20\d\d)?$/.test(g));
+  return Object.fromEntries([...(m.cjenovnik ? [["", m.cjenovnik] as const] : []), ...poGodini].map(([g, c]) => [g, parseCjenovnik(c, base)]));
+}
+
 const klase = (x: unknown): boolean => Array.isArray(x) && x.length === 7 && x.every((v) => typeof v === "number" && Number.isFinite(v));
 const mapaKlasa = (x: unknown): boolean => Object.values(obj(x)).every(klase);
 
@@ -58,14 +64,14 @@ export function parseElaborat(text: string): Elaborat {
 
 const OBRAZAC_KLJUC = /^(_|\d+_[\d~A-Za-z-]+)$/, POLJE_KLJUC = /^[a-zA-Z0-9_]{1,32}$/;
 export function parseObrasci(x: unknown): Obrasci {
-  return Object.fromEntries(Object.entries(obj(x)).filter(([k]) => OBRAZAC_KLJUC.test(k)).slice(0, 500).map(([k, o]) => [k,
+  return Object.fromEntries(Object.entries(obj(x)).filter(([k]) => OBRAZAC_KLJUC.test(k)).slice(0, 5000).map(([k, o]) => [k,
     Object.fromEntries(Object.entries(obj(o)).filter(([f, v]) => POLJE_KLJUC.test(f) && typeof v === "string").slice(0, 400).map(([f, v]) => [f, (v as string).slice(0, 4000)]))]));
 }
 
 export const ID_RE = /^\d+_[\d~A-Za-z-]+_\d+_[\d.]+$/;
-export function parseBackup(text: string): { projekti: Record<string, OdsjekState>; cjenovnik: Cjenovnik | null; obrasci: Obrasci } {
+export function parseBackup(text: string): { projekti: Record<string, OdsjekState>; cjenovnici: Record<string, Cjenovnik>; obrasci: Obrasci } {
   const m = obj(JSON.parse(text));
   if (m.version !== 1) throw new Error("Fajl nije kopija iz ove aplikacije.");
   const projekti = Object.fromEntries(Object.entries(obj(m.projekti)).filter(([k]) => ID_RE.test(k)).map(([k, v]) => [k, parseState(v)]));
-  return { projekti, cjenovnik: m.cjenovnik === undefined ? null : parseCjenovnik(m.cjenovnik), obrasci: parseObrasci(m.obrasci) };
+  return { projekti, cjenovnici: parseCjenovnici(m), obrasci: parseObrasci(m.obrasci) };
 }

@@ -3,8 +3,9 @@ import { pokreniPwa } from "./pwa/instalacija";
 import { citajElaborat, spremiElaborat } from "./elaboratDb";
 import { createStore, type Store } from "./store";
 import { cijeneSortimenata } from "./calc/cjenovnikFajl";
-import { objavljeniCjenovnik, ucitajObjavljeni } from "./cjenovnikDb";
+import { cjenovnikZa, objavljeniCjenovnik, rasponGodina, ucitajObjavljene } from "./cjenovnikDb";
 import { defaultState, odsjekId, type Cjenovnik, type Elaborat, type Obrazac, type Odsjek } from "./types";
+import { citajStanje, imeKopije, nakonIzmjene, nakonKopije, odgodi, ROK_DANA, spremiStanje, trebaKopija, type StanjeKopije } from "./kopija";
 import { parseBroj } from "./parse";
 import { parseBackup, parseElaborat, parseObrasci } from "./validate";
 import { jeAdmin } from "./admin";
@@ -137,7 +138,30 @@ function app(data: Elaborat, store: Store): void {
       }
     });
   }
-  store.naIzmjenu(oznaciSpremno);
+  const traka = $("podsjetnik");
+  let stanjeKopije = citajStanje();
+  const zapisi = (s: StanjeKopije): void => { stanjeKopije = s; spremiStanje(s); podsjeti(); };
+  function podsjeti(): void {
+    traka.hidden = !trebaKopija(stanjeKopije, Date.now());
+    if (traka.hidden) return;
+    const datum = stanjeKopije.zadnja ? `Zadnja kopija unosa: ${new Date(stanjeKopije.zadnja).toLocaleDateString("bs-BA")}.` : "Kopija unosa još nije napravljena.";
+    const snimi = h("button", { type: "button", className: "primary" }, "Preuzmi kopiju"), kasnije = h("button", { type: "button", className: "ghost" }, `Podsjeti za ${ROK_DANA} dana`);
+    snimi.onclick = preuzmiKopiju;
+    kasnije.onclick = () => zapisi(odgodi(stanjeKopije, Date.now()));
+    traka.replaceChildren(h("span", {}, `${datum} Unos postoji samo u ovom pregledniku.`), snimi, kasnije);
+  }
+  function preuzmiKopiju(): void {
+    const sad = Date.now();
+    preuzmi(imeKopije(sad), new Blob([store.backup()], { type: "application/json" }));
+    zapisi(nakonKopije(sad));
+  }
+  store.naIzmjenu(() => { oznaciSpremno(); if (!stanjeKopije.izmjenaOd) zapisi(nakonIzmjene(stanjeKopije, Date.now())); });
+  // Unos nastao prije ovog podsjetnika: rok teče od najstarije izmjene.
+  if (!stanjeKopije.zadnja && !stanjeKopije.izmjenaOd) {
+    const izmjene = data.odsjeci.map((o) => store.get(odsjekId(o)).updatedAt).filter((x) => x > 0);
+    if (izmjene.length) { stanjeKopije = nakonIzmjene(stanjeKopije, Math.min(...izmjene)); spremiStanje(stanjeKopije); }
+  }
+  podsjeti();
 
   const ocisti = $<HTMLButtonElement>("ocisti");
   ocisti.onclick = () => {
@@ -154,16 +178,18 @@ function app(data: Elaborat, store: Store): void {
   };
 
   const kopija = $<HTMLButtonElement>("kopija");
-  kopija.onclick = () => preuzmi("izvedbeni-projekti-kopija.json", new Blob([store.backup()], { type: "application/json" }));
+  kopija.onclick = preuzmiKopiju;
   const fajl = $<HTMLInputElement>("fajl");
   fajl.onchange = async () => {
     const f = fajl.files?.[0];
     if (!f) return;
     try {
-      if (f.size > 2_000_000) throw new Error("Fajl je prevelik.");
-      const { projekti, cjenovnik, obrasci } = parseBackup(await f.text());
-      store.restore(projekti, cjenovnik, obrasci);
-      toast(`Učitano odsjeka: ${Object.keys(projekti).length}.`);
+      if (f.size > 20_000_000) throw new Error("Fajl je prevelik.");
+      const k = parseBackup(await f.text());
+      const noviji = Object.entries(k.projekti).filter(([id, s]) => store.get(id).updatedAt > s.updatedAt).length;
+      if (noviji && !confirm(`Odsjeka s novijim unosom nego u kopiji: ${noviji}. Zamijeniti ih starijim podacima iz kopije?`)) return;
+      store.restore(k);
+      toast(`Učitano odsjeka: ${Object.keys(k.projekti).length}.`);
       render();
     } catch (e) {
       toast(`Kopija nije učitana: ${e instanceof Error ? e.message : "neispravan fajl"}`);
@@ -178,13 +204,14 @@ function app(data: Elaborat, store: Store): void {
 }
 
 // Objavljeni cjenovnik je noviji od cijena upisanih u elaborat; sortiment kojeg u njemu nema zadržava staru cijenu.
-const objavljeneCijene = (osnovne: Cjenovnik): Cjenovnik => {
-  const f = objavljeniCjenovnik();
+const cijeneZa = (osnovne: Cjenovnik) => (godina: string): Cjenovnik => {
+  // Vlastiti fajl iste godine ne mijenja cijene sam (prvo se pokažu razlike), pa objavljeni ima prednost.
+  const f = objavljeniCjenovnik(godina) ?? cjenovnikZa(godina) ?? objavljeniCjenovnik(rasponGodina().zadnja);
   return f ? { ...osnovne, ...cijeneSortimenata(f) } : osnovne;
 };
 const pokreni = (text: string): void => {
   const data = parseElaborat(text);
-  app(data, createStore(objavljeneCijene(data.cjenovnik), (m) => { $("status").textContent = m; }, zajednickePostavke));
+  app(data, createStore(data.cjenovnik, (m) => { $("status").textContent = m; }, zajednickePostavke, { raspon: rasponGodina, osnovne: cijeneZa(data.cjenovnik) }));
 };
 const poruka = (e: unknown): string => (e instanceof Error ? e.message : "nepoznata greška");
 
@@ -231,7 +258,7 @@ async function objavljeniElaborat(): Promise<string | null> {
 
 async function start(): Promise<void> {
   uvod();
-  await Promise.all([objavljenePostavke(), ucitajObjavljeni()]);
+  await Promise.all([objavljenePostavke(), ucitajObjavljene()]);
   const objavljen = await objavljeniElaborat();
   if (objavljen) return pokreni(objavljen);
   try {

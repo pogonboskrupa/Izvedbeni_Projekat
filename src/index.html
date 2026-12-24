@@ -59,7 +59,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px so
 main{min-width:0;display:flex;flex-direction:column}#app,#uvod{width:min(1800px,100%);margin:0 auto;padding:0 20px 24px}#uvod{margin:20px auto;padding:20px;width:min(620px,94%)}
 main:has(.pv-wide) #app{width:100%}
 #app>.picker{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -20px;padding:12px 20px;align-items:end}#app>.picker select,#app>.picker input[type=text]{font-weight:600}#gk{margin-left:auto;align-self:center}
-.koraci{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.korak{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:12px 14px;border-radius:8px;border-style:dashed}.korak.gotov{border-style:solid;border-color:var(--accent)}.korak small{color:var(--muted)}
+.koraci{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.korak{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:12px 14px;border-radius:8px;border-style:dashed}.korak.gotov{border-style:solid;border-color:var(--accent)}.korak small{color:var(--muted)}
 .kat-mreza{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px;align-items:start}.kat th,.kat td.tekst{white-space:normal}.kat td input{width:76px}.kat td select{max-width:100%;width:210px;background:var(--entry)}.kat .inline{margin-top:10px}.kat tr.fali .bod{color:var(--bad);font-weight:700}.kat th small{color:var(--muted);display:block}.bod{font-weight:600}
 .kat-znak{display:flex;flex-direction:column;align-items:flex-end;background:var(--accent);color:var(--surface);border-radius:8px;padding:5px 12px}.kat-znak b{font:700 18px var(--head)}.kat table{font-size:13px}.kat th,.kat td{padding-left:6px;padding-right:6px}.kat{min-width:0}.block>.warn{margin-bottom:10px}.blockhead .kat-znak small{color:inherit;opacity:1}.kat-znak.prazan{background:var(--tint);color:var(--ink)}
 td.tekst{text-align:left}.sifarnik td{white-space:normal}.cjenovnik-list{max-height:60vh;overflow:auto}.link{border:0;background:none;color:var(--accent);text-decoration:underline;padding:4px 0}
@@ -79,6 +79,7 @@ td.tekst{text-align:left}.sifarnik td{white-space:normal}.cjenovnik-list{max-hei
 .pv-wide .ai-rezultat{max-height:70vh;overflow:auto;font-size:15px}
 .bedz{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;background:var(--entry);color:var(--muted)}.bedz.greska{background:var(--badbg);color:var(--bad)}.bedz.upoz{background:#fff3cd;color:#7a5b00}.bedz.ok{background:#e3f4e8;color:#1d6b3a}.nalazi{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}.ai-fajl{font-weight:600}
 .pod{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:8px}.pod button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font:600 14px var(--head);color:var(--muted)}.pod button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.podsjetnik{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--entry)}.podsjetnik span{flex:1 1 260px}
 .alati{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.alati input[type=search]{min-width:220px}.inline{display:inline-flex;gap:4px;align-items:center;font-size:13px}
 .gk-redovi{display:flex;flex-direction:column;gap:8px}.gk-red{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.gk-oznaka{display:flex;flex-direction:column;gap:4px}.gk-oznaka label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.gk-red textarea{width:100%;font:inherit;background:var(--entry);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
 .ms{display:grid;grid-template-columns:minmax(180px,260px) 1fr;gap:16px;align-items:start}.ms-lista{display:flex;flex-direction:column;gap:6px}.ms-stavka{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface)}.ms-stavka[aria-selected=true]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}.ms-stavka small{color:var(--muted)}
@@ -111,6 +112,7 @@ td.tekst{text-align:left}.sifarnik td{white-space:normal}.cjenovnik-list{max-hei
     <label class="check"><input type="checkbox" id="prirast">Prirast i za vrste bez zalihe</label>
     <div id="gk" class="cipovi"></div>
   </div>
+  <div id="podsjetnik" class="podsjetnik" role="status" hidden></div>
   <div id="view" class="stack"></div>
   <footer>
     <button type="button" class="ghost" id="kopija">Preuzmi kopiju unosa</button>

@@ -1,5 +1,5 @@
 import { omjerDokument, FAZE } from "../print/omjerDok";
-import type { Ctx } from "./context";
+import { cijeneOdjela, type Ctx } from "./context";
 import { dokumentAkcije, formaPolja, imeFajla, poljaObrasca, type PoljeOpis } from "./dokument";
 import { h } from "./dom";
 import { odjelUpozorenja, stavkeOdjela, zbirOdjela } from "./odjel";
@@ -14,7 +14,7 @@ export function omjerStampa(ctx: Ctx): HTMLElement {
   const p = poljaObrasca(ctx);
   const napravi = () => {
     const stavke = stavkeOdjela(ctx);
-    return omjerDokument(ctx.odsjek.odjel, ctx.odsjek.gj, zbirOdjela(ctx, stavke), ctx.store.cjenovnik(), p.polja());
+    return omjerDokument(ctx.odsjek.odjel, ctx.odsjek.gj, zbirOdjela(ctx, stavke), cijeneOdjela(ctx), p.polja());
   };
   const dok = dokumentAkcije(ctx, napravi, imeFajla("Omjer sortimenata", ctx));
   return h("details", { className: "block", open: true },

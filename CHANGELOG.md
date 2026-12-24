@@ -1,5 +1,11 @@
 # Verzije
 
+## 2.4.0
+- Cjenovnik po projektu: odjel ostaje na cjenovniku godine s kojom je započet, a novi vrijedi za odjele bez unosa. Godina se mijenja u kartici Cjenovnik; aplikacija objavljuje cjenovnike svih godina.
+- Podsjetnik za kopiju: izlazi kad izmjene sedam dana nisu snimljene u kopiju. Ime kopije sadrži datum.
+- Učitavanje kopije pita prije nego što zamijeni noviji unos, prima fajlove do 20 MB i više od 500 odjela.
+- Ispravljeno: učitana kopija je zadržavala stare cijene i kad se objavljeni cjenovnik promijeni.
+
 ## 2.3.0
 - Nova kartica „Vlake“: spisak vlaka s dužinama (ručno, lijepljenjem ili iz Word/Excel fajla), prosjek na najbližih 10 m, štampa i Word „Dužina traktorskih vlaka“ po uzorku.
 - Prosječna dužina vlaka se sama prenosi u Kategorizaciju kao distanca privlačenja, posebno za svaku transportnu zonu; ručno upisana distanca ima prednost.

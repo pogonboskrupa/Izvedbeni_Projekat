@@ -2,7 +2,7 @@ import { normalaGk } from "../calc/gazdinskeKlase";
 import { izracunajOmjer, type Omjer } from "../calc/omjer";
 import { doznakaPoGrupi, izracunaj, type Taksacija } from "../calc/taksacija";
 import type { Store } from "../store";
-import type { Elaborat, Odsjek, OdsjekState } from "../types";
+import type { Cjenovnik, Elaborat, Odsjek, OdsjekState } from "../types";
 import { odsjekId } from "../types";
 
 export interface Ctx {
@@ -19,8 +19,11 @@ export const taksacijaZa = (data: Elaborat, o: Odsjek, s: OdsjekState): Taksacij
 
 export const omjerZa = (ctx: Ctx): Omjer => {
   const s = ctx.store.get(odsjekId(ctx.odsjek));
-  return izracunajOmjer(s.omjer, doznakaPoGrupi(taksacijaZa(ctx.data, ctx.odsjek, s).redovi), ctx.store.cjenovnik());
+  return izracunajOmjer(s.omjer, doznakaPoGrupi(taksacijaZa(ctx.data, ctx.odsjek, s).redovi), cijeneOdjela(ctx));
 };
+export const kljucOdjela = (o: Odsjek): string => `${o.gjBr}_${o.odjel.replace(/\//g, "~")}`;
+export const godinaOdjela = (ctx: Ctx): string => ctx.store.godinaCjenovnika(kljucOdjela(ctx.odsjek));
+export const cijeneOdjela = (ctx: Ctx): Cjenovnik => ctx.store.cjenovnik(godinaOdjela(ctx));
 export const stanje = (ctx: Ctx): OdsjekState => ctx.store.get(odsjekId(ctx.odsjek));
 export const izmijeni = (ctx: Ctx, f: (s: OdsjekState) => OdsjekState): void =>
   ctx.store.set(odsjekId(ctx.odsjek), f(stanje(ctx)));
