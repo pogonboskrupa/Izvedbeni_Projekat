@@ -1,5 +1,9 @@
 # Verzije
 
+## 2.1.0
+- Cjenovnik 2026 (odluka 011-3549-3/25) je ugrađen za sve korisnike: cijene sortimenata, sada i za hrast, jamsko drvo i TT, te usluge sječe, izvoza, iznosa i žičare po kategorijama. Troškovi u Kategorizaciji rade bez učitavanja fajla.
+- Nova godina: dodaj `Pregled_po_odsjecima/CJENOVNIK_2027_KOMPLETAN.json` u istom obliku; pri objavi se uzima najnovija godina. Excel ili JSON se i dalje može učitati samo za sebe.
+
 ## 2.0.0
 - Novi izgled: navigacija lijevo po grupama (Podaci, Dokumenti, Šifarnici), izbor odjela uvijek vidljiv gore, kvačica uz kartice koje su unesene, puna širina ekrana. „Pregled odjela“ pokazuje šta još nedostaje za projekat.
 - Nova kartica „Kategorizacija“: bodovi i kategorije za sječu, izvoz i iznos do 4 transportne zone (traktor/animal/samarica ili žičara). Gustina doznake, srednje stablo i učešće trupaca se računaju iz doznake i omjera. Upis u Zapisnik (tačke 5 i 6), štampa i Word „Tabelarni prikaz elemenata“, troškovi sječe i izvoza po cjenovniku.

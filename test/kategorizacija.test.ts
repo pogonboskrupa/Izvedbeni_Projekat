@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { izJsona } from "../src/calc/cjenovnikJson";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
@@ -78,4 +80,21 @@ test("xlsx: brojni entiteti i redoslijed listova iz relacija", () => {
     "xl/worksheets/sheet1.xml": list("dva"), "xl/worksheets/sheet2.xml": list("Sje&#269;a"),
   }));
   assert.match(t, /## List: Prvi\nSječa\n\n## List: Drugi\ndva/);
+});
+
+test("cjenovnik 2026 iz repoa: sve cijene iz elaborata su iste, dodani su hrast, jamsko i TT", () => {
+  const f = izJsona(JSON.parse(readFileSync("Pregled_po_odsjecima/CJENOVNIK_2026_KOMPLETAN.json", "utf8")), 0);
+  const nove = cijeneSortimenata(f), stare = JSON.parse(readFileSync("data/elaborat.json", "utf8")).cjenovnik as typeof nove;
+  assert.equal(f.godina, 2026);
+  for (const [k, v] of Object.entries(stare)) if (v.prodaja !== null) assert.deepEqual(nove[k], v, k);
+  for (const k of ["cet.jam", "cet.tt", "hrast.fl", "hrast.pt1", "hrast.pt3", "hrast.cij", "hrast.dugo", "hrast.gule", "plem.cij"]) assert.ok((nove[k]?.prodaja ?? 0) > 0, k);
+  // Zbir faza mora dati red UKUPNO iz cjenovnika (tolerancija su njihova zaokruženja).
+  const redovi = f.listovi.find((l) => l.naziv === "Sječa i izvoz")!.redovi, u = Object.values(usluge(f, false));
+  const ukupno = redovi.filter((r) => r[0] === "UKUPNO");
+  assert.equal(u.length, 10);
+  u.forEach((x, i) => { for (let k = 0; k < 5; k++) {
+    const zbir = Object.values(x).reduce((a, v) => a + (v?.[k] ?? 0), 0);
+    assert.ok(Math.abs(zbir - Number(ukupno[i]![1 + 2 * k])) < 0.3, `${i}/${k}: ${zbir}`);
+  } });
+  assert.throws(() => izJsona({ dokument: { naziv: "nešto" } }, 0));
 });

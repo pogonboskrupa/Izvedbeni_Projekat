@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 
 // Verzija iz package.json: 1.1.0 se prikazuje kao 1.1, a 1.1.1 kao 1.1.1.
 const verzija = JSON.parse(readFileSync("package.json", "utf8")).version.replace(/\.0$/, "");
@@ -14,6 +14,15 @@ writeFileSync("dist/index.html", readFileSync("src/index.html", "utf8").replace(
 copyFileSync("src/print/print.css", "dist/print.css");
 // Elaborat objavljen uz aplikaciju (data/elaborat.json) učitava se automatski.
 if (existsSync("data/elaborat.json")) copyFileSync("data/elaborat.json", "dist/elaborat.json");
+
+// Najnoviji cjenovnik (po godini u imenu) se pretvara pri gradnji: za novu godinu je dovoljno dodati fajl. Neispravan fajl zaustavlja objavu.
+const DIR = "Pregled_po_odsjecima";
+const cjenovnici = existsSync(DIR) ? readdirSync(DIR).filter((f) => /^CJENOVNIK_\d{4}_KOMPLETAN\.json$/.test(f)).sort() : [];
+if (cjenovnici.length) {
+  const { outputFiles } = await build({ entryPoints: ["src/calc/cjenovnikJson.ts"], bundle: true, format: "esm", write: false });
+  const { izJsona } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
+  writeFileSync("dist/cjenovnik.json", JSON.stringify(izJsona(JSON.parse(readFileSync(`${DIR}/${cjenovnici.at(-1)}`, "utf8")), 0)));
+}
 
 // Uzorak tekstualnog dijela (Word) koji tab "Tekstualni dio" popunjava.
 if (existsSync("data/tekstualni_dio.docx")) copyFileSync("data/tekstualni_dio.docx", "dist/tekstualni_dio.docx");

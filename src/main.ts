@@ -1,7 +1,9 @@
 import { preuzmi } from "./download";
 import { citajElaborat, spremiElaborat } from "./elaboratDb";
 import { createStore, type Store } from "./store";
-import { defaultState, odsjekId, type Elaborat, type Obrazac, type Odsjek } from "./types";
+import { cijeneSortimenata } from "./calc/cjenovnikFajl";
+import { objavljeniCjenovnik, ucitajObjavljeni } from "./cjenovnikDb";
+import { defaultState, odsjekId, type Cjenovnik, type Elaborat, type Obrazac, type Odsjek } from "./types";
 import { parseBroj } from "./parse";
 import { parseBackup, parseElaborat, parseObrasci } from "./validate";
 import { jeAdmin } from "./admin";
@@ -173,9 +175,14 @@ function app(data: Elaborat, store: Store): void {
   render();
 }
 
+// Objavljeni cjenovnik je noviji od cijena upisanih u elaborat; sortiment kojeg u njemu nema zadržava staru cijenu.
+const objavljeneCijene = (osnovne: Cjenovnik): Cjenovnik => {
+  const f = objavljeniCjenovnik();
+  return f ? { ...osnovne, ...cijeneSortimenata(f) } : osnovne;
+};
 const pokreni = (text: string): void => {
   const data = parseElaborat(text);
-  app(data, createStore(data.cjenovnik, (m) => { $("status").textContent = m; }, zajednickePostavke));
+  app(data, createStore(objavljeneCijene(data.cjenovnik), (m) => { $("status").textContent = m; }, zajednickePostavke));
 };
 const poruka = (e: unknown): string => (e instanceof Error ? e.message : "nepoznata greška");
 
@@ -222,7 +229,7 @@ async function objavljeniElaborat(): Promise<string | null> {
 
 async function start(): Promise<void> {
   uvod();
-  await objavljenePostavke();
+  await Promise.all([objavljenePostavke(), ucitajObjavljeni()]);
   const objavljen = await objavljeniElaborat();
   if (objavljen) return pokreni(objavljen);
   try {

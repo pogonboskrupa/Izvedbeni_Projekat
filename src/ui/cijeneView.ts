@@ -1,7 +1,8 @@
 import { NAZIV_GRUPE, SORTIMENTI, cijenaKljuc } from "../calc/omjer";
 import { cijeneSortimenata, citajCjenovnik, type CjenovnikFajl } from "../calc/cjenovnikFajl";
 import { xlsxTekst } from "../ai/izvuciTekst";
-import { citajSpremljeni, spremiCjenovnik, ukloniCjenovnik } from "../cjenovnikDb";
+import { izJsona } from "../calc/cjenovnikJson";
+import { citajSpremljeni, objavljeniCjenovnik, spremiCjenovnik, ukloniCjenovnik } from "../cjenovnikDb";
 import { parseBroj } from "../parse";
 import { GRUPE, type Cijena } from "../types";
 import type { Ctx } from "./context";
@@ -31,14 +32,14 @@ export function cijeneView(ctx: Ctx): HTMLElement {
     ctx.rerender();
   };
 
-  const fajl = citajSpremljeni();
-  const izbor = h("input", { type: "file", id: "cjenovnik-fajl", accept: ".xlsx" });
+  const vlastiti = citajSpremljeni(), objavljeni = objavljeniCjenovnik(), fajl = vlastiti ?? objavljeni;
+  const izbor = h("input", { type: "file", id: "cjenovnik-fajl", accept: ".xlsx,.json" });
   izbor.onchange = async () => {
     const f = izbor.files?.[0];
     if (!f) return;
     try {
       if (f.size > 5_000_000) throw new Error("fajl je prevelik");
-      const novi = citajCjenovnik(f.name, xlsxTekst(new Uint8Array(await f.arrayBuffer())), Date.now());
+      const novi = /\.json$/i.test(f.name) ? izJsona(JSON.parse(await f.text()), Date.now()) : citajCjenovnik(f.name, xlsxTekst(new Uint8Array(await f.arrayBuffer())), Date.now());
       if (!spremiCjenovnik(novi)) throw new Error("preglednik ne dozvoljava spremanje");
       ctx.rerender();
     } catch (e) {
@@ -54,10 +55,10 @@ export function cijeneView(ctx: Ctx): HTMLElement {
       const k = cijenaKljuc(g, s.id), n = nove[k], c = sad[k];
       return n && (n.prodaja !== (c?.prodaja ?? null) || n.panj !== (c?.panj ?? null)) ? [{ k, naziv: `${NAZIV_GRUPE[g]}: ${s.naziv}`, c, n }] : [];
     }));
-    if (!lista.length) return h("p", { className: "warn ok" }, "Cijene u projektu odgovaraju učitanom cjenovniku.");
+    if (!lista.length) return h("p", { className: "warn ok" }, `Cijene u projektu odgovaraju: ${f.naziv}.`);
     const primijeni = h("button", { type: "button", className: "primary" }, `Primijeni (${lista.length})`);
     primijeni.onclick = () => { ctx.store.setCjenovnik({ ...sad, ...Object.fromEntries(lista.map((x) => [x.k, x.n])) }); ctx.toast("Cijene su primijenjene."); ctx.rerender(); };
-    return h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Razlike prema cijenama u projektu"), primijeni),
+    return h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, `Razlike: cijene u projektu i ${f.naziv}`), primijeni),
       h("div", { className: "scroll" }, h("table", {},
         h("thead", {}, h("tr", {}, ...["Sortiment", "Prodajna sada", "Prodajna nova", "Na panju sada", "Na panju nova"].map((t) => h("th", {}, t)))),
         h("tbody", {}, ...lista.map((x) => h("tr", {}, h("th", { scope: "row" }, x.naziv), ...[x.c?.prodaja, x.n.prodaja, x.c?.panj, x.n.panj].map((v) => h("td", {}, cij(v)))))))));
@@ -99,12 +100,12 @@ export function cijeneView(ctx: Ctx): HTMLElement {
     return h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Cijeli cjenovnik"), trazi), nav, okvir);
   };
 
-  const ukloni = h("button", { type: "button", className: "ghost" }, "Ukloni fajl");
+  const ukloni = h("button", { type: "button", className: "ghost" }, objavljeni ? `Vrati ${objavljeni.naziv}` : "Ukloni fajl");
   ukloni.onclick = () => { ukloniCjenovnik(); ctx.rerender(); };
   return h("div", { className: "stack" },
-    h("section", { className: "block" }, h("h3", {}, "Excel cjenovnik"),
-      h("p", { className: "note" }, "Fajl ostaje u ovom pregledniku i nije dio kopije unosa. Iz njega se uzimaju cijene sortimenata (međustovarište i na panju, bez PDV) i usluga sječe i izvoza po kategorijama."),
-      h("div", { className: "alati" }, h("label", { className: "inline" }, fajl ? "Zamijeni: " : "Učitaj: ", izbor), fajl && h("span", { className: "cip" }, `${fajl.naziv}, učitan ${new Date(fajl.datum).toLocaleDateString("bs-BA")}`), fajl && ukloni)),
+    h("section", { className: "block" }, h("h3", {}, fajl ? fajl.naziv : "Cjenovnik"),
+      h("p", { className: "note" }, `${vlastiti ? "Koristi se fajl učitan samo u ovom pregledniku." : objavljeni ? "Objavljen uz aplikaciju, vrijedi za sve korisnike." : "Cjenovnik nije objavljen uz aplikaciju."} Iz njega se uzimaju cijene sortimenata (međustovarište i na panju, bez PDV) i usluga sječe i izvoza po kategorijama. Drugi cjenovnik (Excel ili JSON) možeš učitati samo za sebe.`),
+      h("div", { className: "alati" }, h("label", { className: "inline" }, "Učitaj drugi: ", izbor), vlastiti && h("span", { className: "cip" }, `učitan ${new Date(vlastiti.datum).toLocaleDateString("bs-BA")}`), vlastiti && ukloni)),
     fajl && razlike(fajl),
     h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Cijene u projektu (KM/m³)"), reset),
       h("p", { className: "note" }, "Ove cijene ulaze u prihod i član 67. Prazno polje znači da cijena nije poznata."),
