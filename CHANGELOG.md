@@ -1,5 +1,8 @@
 # Verzije
 
+## 2.2.0
+- Aplikacija se može instalirati (PWA) na računar i telefon i radi bez interneta, osim AI provjere. Uz internet se uvijek uzima najnovija verzija, a otvorena aplikacija javlja kad je izašla nova.
+
 ## 2.1.0
 - Cjenovnik 2026 (odluka 011-3549-3/25) je ugrađen za sve korisnike: cijene sortimenata, sada i za hrast, jamsko drvo i TT, te usluge sječe, izvoza, iznosa i žičare po kategorijama. Troškovi u Kategorizaciji rade bez učitavanja fajla.
 - Nova godina: dodaj `Pregled_po_odsjecima/CJENOVNIK_2027_KOMPLETAN.json` u istom obliku; pri objavi se uzima najnovija godina. Excel ili JSON se i dalje može učitati samo za sebe.

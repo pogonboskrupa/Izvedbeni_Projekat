@@ -1,4 +1,5 @@
 import { preuzmi } from "./download";
+import { pokreniPwa } from "./pwa/instalacija";
 import { citajElaborat, spremiElaborat } from "./elaboratDb";
 import { createStore, type Store } from "./store";
 import { cijeneSortimenata } from "./calc/cjenovnikFajl";
@@ -241,5 +242,6 @@ async function start(): Promise<void> {
   $("uvod").hidden = false;
   $("status").textContent = "";
 }
+pokreniPwa($("pwa"), toast);
 $("verzija").textContent = `v${VERZIJA}`;
 void start();

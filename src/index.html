@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <title>Izvedbeni projekat</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikona-192.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<meta name="theme-color" content="#1f6b52">
 <link rel="stylesheet" href="print.css">
 <style>
 /* Raspored: izbor odsjeka gore, kartice, pa tabele jedna ispod druge kao u projektu */
@@ -48,6 +52,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px so
 .okvir{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
 .strana-nav{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:16px}
 .strana-nav h1{padding:0 10px;line-height:1.15}.strana-nav h1 small{display:block;font:400 12px var(--body);color:var(--muted);margin-top:2px}.strana-nav>small{padding:0 10px;margin-top:auto;color:var(--muted)}
+#pwa{display:flex;flex-direction:column;gap:6px;padding:0 10px}#pwa:not(:has(>:not([hidden]))){display:none}#pwa small{color:var(--bad)}
 #tabs{display:flex;flex-direction:column;gap:14px}.nav-grupa{display:flex;flex-direction:column;gap:2px}.nav-grupa>small{padding:0 10px 2px;color:var(--muted);font-weight:600}
 #tabs button{border:0;background:none;text-align:left;border-radius:6px;padding:8px 10px;font-weight:500;display:flex;justify-content:space-between;gap:8px;color:var(--ink)}#tabs button:hover{background:var(--bg)}
 #tabs button[aria-selected=true]{background:var(--accent);color:var(--surface);font-weight:600}.znak{color:var(--accent);font-weight:700}#tabs button[aria-selected=true] .znak{color:inherit}
@@ -86,6 +91,7 @@ td.tekst{text-align:left}.sifarnik td{white-space:normal}.cjenovnik-list{max-hei
 <header class="strana-nav">
   <h1>Izvedbeni projekat <small id="verzija"></small></h1>
   <nav id="tabs" role="tablist" aria-label="Kartice"></nav>
+  <div id="pwa"></div>
   <small id="status" role="status">Učitavam…</small>
 </header>
 <main>
