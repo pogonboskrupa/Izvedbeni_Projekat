@@ -11,6 +11,7 @@ export interface Store {
   obrazac(kljuc: string): Obrazac;
   postavke(): Obrazac; // zajedničke postavke (t_g_*) za objavu u data/postavke.json
   setObrazac(kljuc: string, patch: Obrazac): void;
+  naIzmjenu(f: () => void): void; // poziva se nakon svakog spremanja
   backup(): string;
   restore(projekti: Record<string, OdsjekState>, cjenovnik: Cjenovnik | null, obrasci?: Obrasci): void;
 }
@@ -33,7 +34,9 @@ function read(base: Cjenovnik): Snapshot {
 
 export function createStore(base: Cjenovnik, onStatus: (msg: string) => void, objavljeno: Obrazac = {}): Store {
   let snap = read(base);
+  let javi: () => void = () => {};
   const save = (): void => {
+    javi();
     try {
       localStorage.setItem(LS, JSON.stringify(snap));
       onStatus("Spremljeno u ovom pregledniku");
@@ -51,7 +54,7 @@ export function createStore(base: Cjenovnik, onStatus: (msg: string) => void, ob
     ? { ...objavljeno, ...Object.fromEntries(Object.entries(lokalno("_")).filter(([, v]) => v !== "")) }
     : lokalno(kljuc));
   const setObrazac = (kljuc: string, patch: Obrazac): void => {
-    snap = { ...snap, obrasci: { ...snap.obrasci, [kljuc]: { ...lokalno(kljuc), ...patch } } };
+    snap = { ...snap, obrasci: { ...snap.obrasci, [kljuc]: Object.fromEntries(Object.entries({ ...lokalno(kljuc), ...patch }).filter(([, v]) => v !== "")) } };
     save();
   };
   const setCjenovnik = (c: Cjenovnik): void => { snap = { ...snap, cjenovnik: c }; save(); };
@@ -61,6 +64,7 @@ export function createStore(base: Cjenovnik, onStatus: (msg: string) => void, ob
     get: (id) => snap.projekti[id] ?? defaultState(),
     set, setCjenovnik, cjenovnik, obrazac, setObrazac,
     postavke: () => Object.fromEntries(Object.entries(obrazac("_")).filter(([k, v]) => k.startsWith("t_g_") && v !== "")),
+    naIzmjenu: (f) => { javi = f; },
     pocetniCjenovnik: () => base,
     backup: () => JSON.stringify({ version: 1, projekti: snap.projekti, cjenovnik: cjenovnik(), obrasci: snap.obrasci }, null, 1),
     restore: (projekti, cj, obrasci = {}) => {

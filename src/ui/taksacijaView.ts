@@ -3,6 +3,7 @@ import { SVE_VRSTE, jeCetinar, nule, sortirajVrste, zbir, zbirRedova } from "../
 import { KLASE, type Izvor, type OdsjekState, type PoVrstama, type Vals } from "../types";
 import { izmijeni, stanje, taksacijaZa, upozorenja, type Ctx } from "./context";
 import { fmt, h, pct } from "./dom";
+import { stupci } from "./graf";
 import { grid } from "./grid";
 import { tabela, type Row } from "./table";
 import { stampa } from "./stampa";
@@ -48,14 +49,24 @@ function tabelaIntenziteta(t: Taksacija, cols: readonly number[]): HTMLElement {
 }
 
 function normale(t: Taksacija, gk: number, cols: readonly number[]): HTMLElement {
-  if (!t.normale) return h("p", { className: "note" }, `Normalne zalihe: nema podatka po debljinskim klasama za GK ${gk}.`);
+  if (!t.normale) {
+    const uk = Object.entries(t.normaleUkupno ?? {});
+    if (!uk.length) return h("p", { className: "note" }, `Normalne zalihe: ŠGO ne daje normalu za GK ${gk}.`);
+    // Normala po starosti nema debljinske razrede, pa se poredi samo ukupna zaliha.
+    const n = uk.reduce((a, [, x]) => a + x, 0), d = zbir(kolona(t.redovi, "d"));
+    return tabela("e) Normalna zaliha na površini odsjeka (m³), klasa s normalom po starosti", ["Vrsta drveća", "Ukupno"], [
+      ...uk.map(([v, x]): Row => ({ label: v, cells: [x] })), { label: "Normalna zaliha ukupno", cells: [n], kind: "sum" },
+      { label: "Stanje poslije sječe", cells: [d], kind: "sum" }, { label: "Razlika (poslije − normala)", cells: [d - n], kind: "total" }]);
+  }
   const rows: Row[] = Object.entries(t.normale).map(([v, vals]) => ({ label: v, cells: cells(vals, cols) }));
   const ukupno = zbirRedova(Object.values(t.normale));
   rows.push({ label: "Normalna zaliha ukupno", cells: cells(ukupno, cols), kind: "sum" });
   const premasaj = manjak(t.redovi, "d", cols);
   rows.push({ label: "Stanje poslije sječe", cells: cells(kolona(t.redovi, "d"), cols), kind: "sum", manjak: premasaj });
   rows.push({ label: "Razlika (poslije − normala)", cells: cells(kolona(t.redovi, "d").map((x, i) => x - ukupno[i]!), cols), kind: "total", manjak: premasaj });
-  return tabela("e) Normalna zaliha na površini odsjeka (m³)", glave("Vrsta drveća", cols), rows);
+  return h("div", { className: "stack" }, tabela("e) Normalna zaliha na površini odsjeka (m³)", glave("Vrsta drveća", cols), rows),
+    stupci("Stanje poslije sječe i normalna zaliha", "m³", cols.map((i) => KLASE[i]!), [
+      { naziv: "poslije sječe", vrijednosti: cols.map((i) => kolona(t.redovi, "d")[i]!) }, { naziv: "normala", vrijednosti: cols.map((i) => ukupno[i]!) }]));
 }
 
 function sazetak(t: Taksacija): HTMLElement {
@@ -64,7 +75,7 @@ function sazetak(t: Taksacija): HTMLElement {
     h("div", { className: bad ? "stat bad" : "stat" }, h("span", {}, label), h("strong", {}, value), h("small", {}, sub));
   const int = (label: string, cet: boolean, max: number | undefined): HTMLElement => {
     const i = intenzitet(poGrupi(t.redovi, cet));
-    return stat(label, pct(i), max === undefined ? "dozvoljeni: nema podatka" : `dozvoljeni ${fmt(max, 1)} %`, i !== null && max !== undefined && i > max);
+    return stat(label, pct(i), max === undefined ? "ŠGO ne daje dozvoljeni" : `dozvoljeni ${fmt(max, 1)} %`, i !== null && max !== undefined && i > max);
   };
   return h("div", { className: "stats" },
     stat("a) U doba uređivanja", m("a"), "m³"), stat("b) Pred sječu", m("b"), "m³"),

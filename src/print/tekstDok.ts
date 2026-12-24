@@ -1,4 +1,6 @@
+import { unesc } from "../xml";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { opisGk } from "../calc/gazdinskeKlase";
 import type { Polja } from "./polja";
 import { pr } from "./polja";
 
@@ -54,7 +56,6 @@ const OPIS_GK_PLACEHOLDER = "[opis gazdinske klase – upiši]";
 
 // ---- XML pomoćnici ----
 const T = /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g;
-const unesc = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const tekstovi = (par: string): string[] => Array.from(par.matchAll(T), (m) => unesc(m[1] ?? ""));
@@ -136,7 +137,7 @@ export function zadano(s: Sablon, odjel: string, gj: string, gkovi: readonly num
   o["t_g_projektant"] = ocisti(izvorni(s, 629));
   o["t_obrazlozenje"] = OBRAZLOZENJE;
   const opisi = new Map([gkOpis(s, 98), gkOpis(s, 99)]);
-  for (const gk of gkovi) o[`t_g_gk_${gk}`] = opisi.get(String(gk)) ?? OPIS_GK_PLACEHOLDER;
+  for (const gk of gkovi) o[`t_g_gk_${gk}`] = opisi.get(String(gk)) ?? (opisGk(gk) || OPIS_GK_PLACEHOLDER);
   return o;
 }
 

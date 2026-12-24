@@ -1,5 +1,6 @@
 // Kategorizacija uslova rada (sječa, izvoz traktorom, iznos samaricom, izvoz animalom): bodovi po elementima,
 // zbir bodova i kategorija (I–V). Provjerava se da li su bodovi i kategorija u fajlu u skladu s tabelama bodovanja.
+import { bodoviDistance, SKALE as SKALE_ODLUKE, type ImeSkale, type Skala } from "../calc/kategorizacija";
 import { broj } from "./omjerUsporedba";
 import type { Nalaz } from "./racunskeProvjere";
 
@@ -10,45 +11,31 @@ export type Vrsta = "sjeca" | "izvoz" | "iznos" | "animal" | "zicara" | "nepozna
 const RIM = ["I", "II", "III", "IV", "V"] as const;
 export const rimska = (s: string): number => RIM.indexOf(/^\s*(I{1,3}|IV|V)\b/i.exec(s.replace(/\(.*/, ""))?.[1]?.toUpperCase() as (typeof RIM)[number]) + 1;
 
-// Tabele bodovanja: [gornja granica uključivo, bodovi]; zadnja granica je Infinity.
-const T = (...p: [number, number][]): [number, number][] => p;
+// Tabele bodovanja su iste kao u kalkulatoru: [gornja granica uključivo, bodovi].
+type Par = [number, number];
+const T = (ime: ImeSkale, faktor = 1): Par[] => (SKALE_ODLUKE[ime] as Skala).flatMap((r): Par[] => (r.do === undefined ? [] : [[r.do, r.bodovi * faktor]]));
 const SKALE = {
   sjeca: {
-    nagib: T([15, 5], [30, 15], [45, 25], [60, 35], [75, 55], [100, 75]),
-    kamenitost: T([15, 5], [25, 10], [50, 20], [75, 35], [Infinity, 55]),
-    doznaka: T([20, 100], [40, 80], [60, 60], [80, 40], [100, 20], [Infinity, 10]),
-    stablo: T([0.3, 100], [0.6, 80], [1.2, 60], [1.8, 40], [2.5, 20], [Infinity, 10]),
-    cetinari: T([30, 0], [40, 40], [50, 30], [60, 20], [65, 15], [70, 10], [Infinity, 5]),
-    liscari: T([15, 0], [25, 40], [35, 30], [45, 20], [50, 15], [55, 10], [Infinity, 5]),
+    nagib: T("sjecaNagib"), kamenitost: [...T("sjecaKamen"), [Infinity, 55] as Par], doznaka: T("doznaka"), stablo: T("stablo"),
+    cetinari: [[30, 0] as Par, ...T("trupciCet", 0.5)], liscari: [[15, 0] as Par, ...T("trupciLis", 0.5)],
   },
   vozilo: {
-    nagib: T([10, 10], [20, 30], [30, 40], [Infinity, 50]),
-    kamenitost: T([15, 10], [25, 20], [50, 30], [75, 40], [Infinity, 50]),
-    kamenitostAnimal: T([15, 5], [25, 10], [50, 20], [75, 35], [Infinity, 50]),
-    komad: T([0.5, 25], [1, 20], [1.5, 15], [2, 10], [2.5, 5], [Infinity, 0]),
-    trupci: T([20, 50], [30, 40], [40, 30], [50, 20], [60, 10], [Infinity, 0]),
-    ogrjev: T([20, 50], [30, 40], [40, 30], [50, 20], [60, 10], [Infinity, 0]),
+    nagib: T("nagib"), kamenitost: T("kamen"), komad: T("komad"), trupci: T("poHa"), ogrjev: T("poHa"),
+    kamenitostAnimal: [[15, 5], [25, 10], [50, 20], [75, 35], [Infinity, 50]] as Par[],
   },
 };
-const DISTANCA: [number, number][] = [[100, 105], [200, 115], [300, 137], [400, 152], [500, 170], [600, 185], [700, 202], [800, 217], [900, 232], [1000, 250]];
 const PODLOGA: Record<string, number> = { "suha do vlazna": 5, mokra: 20, "zamrznuta snjezna": 15, "zamrznuta-snjezna": 15, movarna: 25, mocvarna: 25 };
 const SMJER: [RegExp, number][] = [[/100\s*%?\s*(u\s*)?pad/, 0], [/80\s*[-/]?\s*20|80\s*%\s*pad/, 10], [/60\s*[-/]?\s*40|60\s*%\s*pad/, 20], [/40\s*[-/]?\s*60|40\s*%\s*pad/, 30], [/20\s*[-/]?\s*80|20\s*%\s*pad/, 40], [/100\s*%?\s*uspon/, 50]];
 const PODMLADAK: Record<number, number> = { 1: 0, 2: 5, 3: 10, 4: 15, 5: 20, 6: 25 };
 
-const trazi = (skala: [number, number][], x: number): number => skala.find(([g]) => x <= g)![1];
-function distanca(m: number): number {
-  if (m >= 1000) return 250;
-  if (m < 100) return NaN;
-  const i = DISTANCA.findIndex(([d]) => d > m) - 1, [d0, b0] = DISTANCA[i]!, [d1, b1] = DISTANCA[i + 1]!;
-  return b0 + ((m - d0) / (d1 - d0)) * (b1 - b0); // među stupnjevima se bodovi interpoliraju
-}
+const trazi = (skala: readonly Par[], x: number): number => skala.find(([g]) => x <= g)![1];
 const postotak = (x: number): number => (x <= 1 ? x * 100 : x);
 
 // Očekivani bodovi za element; null kad se element ne poznaje (tada se provjerava samo zbir).
 export function ocekivaniBodovi(vrsta: Vrsta, element: string, vrijednost: string, vrijednost2?: string): number | null {
   const e = bez(element), n = broj(vrijednost), t = bez(vrijednost);
   const s = vrsta === "sjeca" ? SKALE.sjeca : SKALE.vozilo;
-  if (/distanc/.test(e)) return n === null ? null : distanca(n);
+  if (/distanc/.test(e)) return n === null ? null : bodoviDistance(n);
   if (/nagib/.test(e)) return n === null ? null : trazi(s.nagib, postotak(n));
   if (/kamenit/.test(e)) return n === null ? null : trazi(vrsta === "animal" ? SKALE.vozilo.kamenitostAnimal : s.kamenitost, postotak(n));
   if (/podmlad|podmalt/.test(e)) return n === null ? null : (PODMLADAK[n] ?? null);

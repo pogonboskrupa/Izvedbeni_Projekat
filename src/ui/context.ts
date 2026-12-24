@@ -1,3 +1,4 @@
+import { normalaGk } from "../calc/gazdinskeKlase";
 import { izracunajOmjer, type Omjer } from "../calc/omjer";
 import { doznakaPoGrupi, izracunaj, type Taksacija } from "../calc/taksacija";
 import type { Store } from "../store";
@@ -10,10 +11,11 @@ export interface Ctx {
   readonly odsjek: Odsjek;
   readonly toast: (msg: string) => void;
   readonly rerender: () => void;
+  readonly idi: (tab: string) => void; // otvara karticu po nazivu
 }
 
 export const taksacijaZa = (data: Elaborat, o: Odsjek, s: OdsjekState): Taksacija =>
-  izracunaj(o, s, data.prirast[`${o.gjBr}|${o.gk}`], data.normale[String(o.gk)]);
+  izracunaj(o, s, data.prirast[`${o.gjBr}|${o.gk}`], data.normale[String(o.gk)] ?? normalaGk(o.gk));
 
 export const omjerZa = (ctx: Ctx): Omjer => {
   const s = ctx.store.get(odsjekId(ctx.odsjek));

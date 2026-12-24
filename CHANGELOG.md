@@ -1,5 +1,12 @@
 # Verzije
 
+## 2.0.0
+- Novi izgled: navigacija lijevo po grupama (Podaci, Dokumenti, Šifarnici), izbor odjela uvijek vidljiv gore, kvačica uz kartice koje su unesene, puna širina ekrana. „Pregled odjela“ pokazuje šta još nedostaje za projekat.
+- Nova kartica „Kategorizacija“: bodovi i kategorije za sječu, izvoz i iznos do 4 transportne zone (traktor/animal/samarica ili žičara). Gustina doznake, srednje stablo i učešće trupaca se računaju iz doznake i omjera. Upis u Zapisnik (tačke 5 i 6), štampa i Word „Tabelarni prikaz elemenata“, troškovi sječe i izvoza po cjenovniku.
+- Nova kartica „Gazdinske klase“: normalna zaliha, dozvoljeni intenzitet, šifarnik i poređenje sa stanjem odsjeka. Normale i dozvoljeni intenziteti su sad popunjeni i u Taksacionim podacima, a opis klase u Tekstualnom dijelu.
+- Cjenovnik se učitava iz Excel fajla: prvo se pokažu razlike, pa se cijene primijene. Fajl ostaje samo u pregledniku.
+- Ispravke: slova zapisana kao brojni entiteti u Excel/Word fajlovima, nazivi listova čiji redoslijed ne prati fajlove, širine ćelija ispod spojenih redova u Wordu.
+
 ## 1.19.0
 - Provjera projekata čita i stare formate .xls i .doc (biblioteka cfb; xls = BIFF8, doc = Word 97 tekst).
 - Novi dokumenti kompleta: Kategorizacija (sječa, izvoz traktorom, iznos samaricom, izvoz animalom): bodovi po elementima prema tabelama bodovanja, zbir bodova i kategorija I–V; Tabelarni prikaz elemenata (izvoz/iznos) se poredi sa vlastitim zbirom i s kategorizacijom; kategorije iz zapisnika (tačke 5 i 6) se porede s kategorizacijom.

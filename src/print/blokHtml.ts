@@ -1,11 +1,11 @@
 import { h } from "../ui/dom";
-import { runs, zaglavljeTabela, type Blok, type Celija, type Dokument, type Par, type Tab, type Tekst } from "./blocks";
+import { glavaDokumenta, runs, type Blok, type Celija, type Dokument, type Par, type Tab, type Tekst } from "./blocks";
 
 const PORAVNANJE = { l: "left", c: "center", r: "right", j: "justify" } as const;
 const pt = (tw: number): string => `${tw / 20}pt`;
 
 const tekstovi = (t: readonly Tekst[]): Node[] => t.flatMap((r): Node[] => {
-  const el = h(r.sup ? "sup" : "span", {}, r.t);
+  const el = h(r.sup ? "sup" : "span", {}, ...r.t.split("\n").flatMap((red, i) => (i ? [h("br"), red] : [red])));
   if (r.b) el.style.fontWeight = "700";
   if (r.u) el.style.textDecoration = "underline";
   return [el];
@@ -56,7 +56,8 @@ export const blok = (b: Blok): HTMLElement => (b.vrsta === "par" ? odlomak(b) : 
 
 // Svaka strana je poseban odjeljak (prelom strane na štampi); zaglavlje se ponavlja na svakoj.
 export function htmlDokument(d: Dokument): HTMLElement[] {
-  return d.strane.map((strana, i) => h("section", { className: "dok-str" },
-    ...(d.zaglavlje ? [tabela(zaglavljeTabela(d.zaglavlje, [{ t: `Stranica: ${i + 1} od ${d.strane.length}` }])), h("p", {}, h("br"))] : []),
-    ...strana.map(blok)));
+  return d.strane.map((strana, i) => {
+    const glava = glavaDokumenta(d, [{ t: `Stranica: ${i + 1} od ${d.strane.length}` }]);
+    return h("section", { className: "dok-str" }, ...(glava ? [tabela(glava), h("p", {}, h("br"))] : []), ...strana.map(blok));
+  });
 }

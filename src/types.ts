@@ -8,7 +8,8 @@ export interface Odsjek {
   readonly v: PoVrstama; // zaliha m³/ha
   readonly n: PoVrstama; // broj stabala /ha
 }
-export interface Normala { readonly vrste: PoVrstama; readonly intenzitet: { readonly Č?: number; readonly L?: number } }
+// `ukupno` (m³/ha po vrsti) postoji i kad raspodjela po debljinskim klasama nije poznata (klase starosti).
+export interface Normala { readonly vrste: PoVrstama; readonly ukupno?: Readonly<Record<string, number>>; readonly intenzitet: { readonly Č?: number; readonly L?: number } }
 export interface Elaborat {
   readonly odsjeci: readonly Odsjek[];
   readonly prirast: Readonly<Record<string, PoVrstama>>; // ključ "gjBr|gk", m³/ha/god

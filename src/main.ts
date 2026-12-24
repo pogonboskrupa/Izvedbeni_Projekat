@@ -10,6 +10,9 @@ import type { Ctx } from "./ui/context";
 import { fmt, h } from "./ui/dom";
 import { omjerView } from "./ui/omjerView";
 import { provjeraView } from "./ui/provjeraView";
+import { gkView } from "./ui/gkView";
+import { kategorizacijaView } from "./ui/kategorizacijaView";
+import { spremnost } from "./ui/spremnost";
 import { postavkeView } from "./ui/postavkeView";
 import { prijavaView } from "./ui/prijavaView";
 import { recapView } from "./ui/recapView";
@@ -19,7 +22,15 @@ import { zapisnikView } from "./ui/zapisnikView";
 
 import { VERZIJA } from "./version";
 
-const TABS = [["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Prijava sječe", prijavaView], ["Zapisnik", zapisnikView], ["Tekstualni dio", tekstView], ["Odjel", recapView], ["Cjenovnik", cijeneView], ["Postavke", postavkeView], ...(jeAdmin() ? [["Provjera projekata", provjeraView] as const] : [])] as const;
+type Prikaz = (ctx: Ctx) => HTMLElement;
+// Redoslijed prati izradu projekta: podaci, pa dokumenti, pa šifarnici.
+const GRUPE_TABOVA: readonly (readonly [string, readonly (readonly [string, Prikaz])[]])[] = [
+  ["Podaci", [["Pregled odjela", recapView], ["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Kategorizacija", kategorizacijaView]]],
+  ["Dokumenti", [["Prijava sječe", prijavaView], ["Zapisnik", zapisnikView], ["Tekstualni dio", tekstView]]],
+  ["Šifarnici", [["Gazdinske klase", gkView], ["Cjenovnik", cijeneView], ["Postavke", postavkeView]]],
+  ...(jeAdmin() ? [["Admin", [["Provjera projekata", provjeraView]]] as const] : []),
+];
+const TABS = GRUPE_TABOVA.flatMap(([, t]) => t);
 const SEL = "izvedbeni.izbor";
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -34,13 +45,14 @@ const toast = (msg: string): void => {
 
 const lastSelection = (): string => { try { return localStorage.getItem(SEL) ?? ""; } catch { return ""; } };
 const TAB = "izvedbeni.tab";
-const lastTab = (): string => { try { return localStorage.getItem(TAB) ?? "0"; } catch { return "0"; } };
+const lastTab = (): string => { try { return localStorage.getItem(TAB) ?? ""; } catch { return ""; } };
 const remember = (id: string): void => { try { localStorage.setItem(SEL, id); } catch { /* izbor se samo ne pamti */ } };
 
 function app(data: Elaborat, store: Store): void {
   const byId = new Map(data.odsjeci.map((o) => [odsjekId(o), o]));
   let current: Odsjek = byId.get(lastSelection()) ?? data.odsjeci.find((o) => o.gjBr === 10 && o.odjel === "80") ?? data.odsjeci[0]!;
-  let tab = Math.min(Number(lastTab()), TABS.length - 1);
+  // Pamti se naziv kartice, ne redni broj: nova kartica ne smije pomjeriti izbor.
+  let tab = Math.max(TABS.findIndex(([n]) => n === lastTab()), TABS.findIndex(([n]) => n === "Taksacioni podaci") * Number(!TABS.some(([n]) => n === lastTab())));
 
   const gjSel = $<HTMLSelectElement>("gj"), odjelSel = $<HTMLSelectElement>("odjel"), odsjekSel = $<HTMLSelectElement>("odsjek");
   const povrsina = $<HTMLInputElement>("povrsina"), godine = $<HTMLSelectElement>("godine"), prirast = $<HTMLInputElement>("prirast");
@@ -51,8 +63,9 @@ function app(data: Elaborat, store: Store): void {
   const uGj = (gj: number): Odsjek[] => data.odsjeci.filter((o) => o.gjBr === gj)
     .sort((a, b) => a.odjel.localeCompare(b.odjel, "bs", { numeric: true }) || a.odsjek - b.odsjek);
 
+  const napraviCtx = (): Ctx => ({ data, store, odsjek: current, toast, rerender: render, idi });
   const renderView = (): void => {
-    const ctx: Ctx = { data, store, odsjek: current, toast, rerender: render };
+    const ctx = napraviCtx();
     try {
       $("view").replaceChildren(TABS[tab]![1](ctx));
     } catch (e) {
@@ -73,6 +86,7 @@ function app(data: Elaborat, store: Store): void {
     $("gk").replaceChildren(...[`GK ${current.gk}`, `sklop ${current.sklop ?? "–"} %`, `površina u elaboratu ${fmt(current.povrsina, 1)} ha`].map((t) => h("span", { className: "cip" }, t)));
     remember(odsjekId(current));
     renderView();
+    oznaciSpremno();
   };
   const select = (o: Odsjek | undefined): void => { if (o) { current = o; render(); } };
   const update = (patch: Partial<ReturnType<typeof defaultState>>): void => {
@@ -91,13 +105,35 @@ function app(data: Elaborat, store: Store): void {
     update({ povrsina: v === 0 || Math.abs(v - current.povrsina) < 0.001 ? null : v });
   };
 
+  const otvori = (i: number): void => {
+    tab = i;
+    try { localStorage.setItem(TAB, TABS[i]![0]); } catch { /* tab se samo ne pamti */ }
+    buttons.forEach((x, j) => x.setAttribute("aria-selected", String(j === i)));
+    buttons[i]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    renderView();
+    scrollTo({ top: 0 });
+  };
+  function idi(naziv: string): void { const i = TABS.findIndex(([n]) => n === naziv); if (i >= 0) otvori(i); }
   const buttons = TABS.map(([naziv], i) => {
-    const b = h("button", { type: "button", role: "tab" }, naziv);
-    b.onclick = () => { tab = i; try { localStorage.setItem(TAB, String(i)); } catch { /* tab se samo ne pamti */ } buttons.forEach((x, j) => x.setAttribute("aria-selected", String(j === i))); renderView(); };
+    const b = h("button", { type: "button", role: "tab" }, h("span", {}, naziv), h("span", { className: "znak" }));
+    b.onclick = () => otvori(i);
     b.setAttribute("aria-selected", String(i === tab));
     return b;
   });
-  $("tabs").append(...buttons);
+  $("tabs").append(...GRUPE_TABOVA.map(([grupa, t]) => h("div", { className: "nav-grupa" }, h("small", {}, grupa), ...t.map(([n]) => buttons[TABS.findIndex(([x]) => x === n)]!))));
+
+  // Kvačica uz karticu kad je njen dio za ovaj odjel unesen.
+  let zakazano = 0;
+  function oznaciSpremno(): void {
+    cancelAnimationFrame(zakazano);
+    zakazano = requestAnimationFrame(() => {
+      for (const d of spremnost(napraviCtx())) {
+        const z = buttons[TABS.findIndex(([n]) => n === d.tab)]?.querySelector(".znak");
+        if (z) { z.textContent = d.gotovo ? "✓" : ""; (z as HTMLElement).title = d.gotovo ? "uneseno" : ""; }
+      }
+    });
+  }
+  store.naIzmjenu(oznaciSpremno);
 
   const ocisti = $<HTMLButtonElement>("ocisti");
   ocisti.onclick = () => {

@@ -17,6 +17,7 @@ export interface Tab {
 export type Blok = Par | Tab;
 export interface Dokument {
   readonly zaglavlje: string | null; // naziv obrasca u zaglavlju s logom; null = bez zaglavlja
+  readonly glava?: (stranica: readonly Tekst[] | null) => Tab; // obrazac s drugačijim zaglavljem od uobičajenog
   readonly strane: readonly (readonly Blok[])[];
 }
 
@@ -33,8 +34,10 @@ export const SIRINA_TEKSTA = A4.sirina - A4.desno - A4.lijevo;
 
 // Zaglavlje obrasca: logo, naziv obrasca, revizija, broj stranice i oznaka (kao u uzorcima).
 export const ZAGLAVLJE_SIRINE = [1980, 720, 3600, 720, 720, 555, 525, 1080] as const;
-export const zaglavljeTabela = (naziv: string, stranica: Tekst[] | null): Tab => tab(ZAGLAVLJE_SIRINE, [
+export const zaglavljeTabela = (naziv: string, stranica: readonly Tekst[] | null): Tab => tab(ZAGLAVLJE_SIRINE, [
   [{ logo: true, span: 2 }, { t: "Obrazac", b: true, por: "c", span: 1, pt: 14 }, { t: "", span: 2 }, { t: "Revizija: 0", por: "c", span: 2 },
     { t: stranica ?? "{{stranica}}", por: "c" }],
   [{ t: "" }, { t: naziv, por: "c", span: 3 }, { t: "Oznaka:", span: 4 }],
 ], { pt: 10, visine: [806, 402] });
+export const glavaDokumenta = (d: Dokument, stranica: readonly Tekst[] | null): Tab | null =>
+  d.glava?.(stranica) ?? (d.zaglavlje ? zaglavljeTabela(d.zaglavlje, stranica) : null);

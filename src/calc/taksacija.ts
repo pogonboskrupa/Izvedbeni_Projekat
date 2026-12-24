@@ -10,6 +10,7 @@ export interface Taksacija {
   readonly povrsina: number;
   readonly redovi: readonly Red[];
   readonly normale: PoVrstama | null; // m³ na površini odsjeka
+  readonly normaleUkupno: Readonly<Record<string, number>> | null; // m³ po vrsti na površini odsjeka
   readonly dozvoljeni: Normala["intenzitet"];
   readonly upozorenja: readonly string[];
 }
@@ -73,6 +74,9 @@ export function izracunaj(
     if (i !== null && max !== undefined && i > max + EPS)
       upozorenja.push(`${cet ? "Četinari" : "Lišćari"}: intenzitet sječe ${fmt(i)} % prelazi dozvoljenih ${fmt(max)} %.`);
   }
-  const normale = normala ? Object.fromEntries(Object.entries(normala.vrste).map(([v, vals]) => [v, puta(vals, P)])) : null;
-  return { povrsina: P, redovi, normale, dozvoljeni, upozorenja };
+  const poKlasama = Object.entries(normala?.vrste ?? {});
+  const normale = poKlasama.length ? Object.fromEntries(poKlasama.map(([v, vals]) => [v, puta(vals, P)])) : null;
+  const normaleUkupno = normala?.ukupno ? Object.fromEntries(Object.entries(normala.ukupno).map(([v, x]) => [v, x * P]))
+    : normale && Object.fromEntries(Object.entries(normale).map(([v, vals]) => [v, zbir(vals)]));
+  return { povrsina: P, redovi, normale, normaleUkupno, dozvoljeni, upozorenja };
 }

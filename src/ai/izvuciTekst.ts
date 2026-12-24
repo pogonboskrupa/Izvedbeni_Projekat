@@ -1,7 +1,7 @@
+import { unesc } from "../xml";
 import { strFromU8, unzipSync } from "fflate";
 import { docTekst, xlsTekst } from "./stariFormati";
 
-const unesc = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 const tekstParagrafa = (p: string): string =>
   unesc(Array.from(p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g), (m) => (m[1] ?? "\t")).join("")).trim();
 
@@ -33,12 +33,18 @@ export function xlsxTekst(bytes: Uint8Array): string {
   const citaj = (p: string): string => (z[p] ? strFromU8(z[p]!) : "");
   const dijeljeni = Array.from(citaj("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g), (m) =>
     unesc(Array.from(m[1]!.matchAll(/<t(?: [^>]*)?>([^<]*)<\/t>/g), (t) => t[1] ?? "").join("")));
-  const imena = Array.from(citaj("xl/workbook.xml").matchAll(/<sheet [^>]*name="([^"]*)"/g), (m) => unesc(m[1] ?? ""));
-  const listovi = Object.keys(z).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.replace(/\D/g, ""), 10) - parseInt(b.replace(/\D/g, ""), 10));
+  // Naziv lista i fajl povezuje relacija (r:id); redoslijed fajlova ne mora pratiti redoslijed listova.
+  const ciljevi = new Map(Array.from(citaj("xl/_rels/workbook.xml.rels").matchAll(/<Relationship [^>]*>/g), ([x]) =>
+    [/ Id="([^"]*)"/.exec(x)?.[1] ?? "", `xl/${(/ Target="([^"]*)"/.exec(x)?.[1] ?? "").replace(/^\/?(xl\/)?/, "")}`] as const));
+  const sviListovi = Array.from(citaj("xl/workbook.xml").matchAll(/<sheet [^>]*>/g), ([x]) =>
+    ({ naziv: unesc(/ name="([^"]*)"/.exec(x)?.[1] ?? ""), fajl: ciljevi.get(/ r:id="([^"]*)"/.exec(x)?.[1] ?? "") ?? "" }));
+  const veze = sviListovi.filter((v) => z[v.fajl]);
+  const fajlovi = Object.keys(z).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.replace(/\D/g, ""), 10) - parseInt(b.replace(/\D/g, ""), 10));
+  const listovi = veze.length ? veze : fajlovi.map((fajl, i) => ({ naziv: sviListovi[i]?.naziv ?? fajl, fajl }));
   if (!listovi.length) throw new Error("Nije Excel dokument.");
-  return listovi.map((k, i) => {
+  return listovi.map(({ naziv, fajl }) => {
     const redovi: string[] = [];
-    for (const r of citaj(k).matchAll(/<row[ >][\s\S]*?<\/row>/g)) {
+    for (const r of citaj(fajl).matchAll(/<row[ >][\s\S]*?<\/row>/g)) {
       const polja: string[] = [];
       for (const c of r[0].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
         const atr = c[1] ?? "", tijelo = c[2] ?? "", ref = /r="([A-Z]+\d+)"/.exec(atr)?.[1] ?? "", tip = /t="(\w+)"/.exec(atr)?.[1];
@@ -49,7 +55,7 @@ export function xlsxTekst(bytes: Uint8Array): string {
       if (polja.some((x) => x)) redovi.push(Array.from(polja, (x) => x ?? "").join("\t"));
       if (redovi.length >= 500) break;
     }
-    return `## List: ${imena[i] ?? k}\n${redovi.join("\n")}`;
+    return `## List: ${naziv}\n${redovi.join("\n")}`;
   }).join("\n\n");
 }
 

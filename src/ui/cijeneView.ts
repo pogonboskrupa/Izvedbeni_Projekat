@@ -1,8 +1,14 @@
 import { NAZIV_GRUPE, SORTIMENTI, cijenaKljuc } from "../calc/omjer";
+import { cijeneSortimenata, citajCjenovnik, type CjenovnikFajl } from "../calc/cjenovnikFajl";
+import { xlsxTekst } from "../ai/izvuciTekst";
+import { citajSpremljeni, spremiCjenovnik, ukloniCjenovnik } from "../cjenovnikDb";
 import { parseBroj } from "../parse";
 import { GRUPE, type Cijena } from "../types";
 import type { Ctx } from "./context";
 import { fmt, h } from "./dom";
+
+const prikaz = { list: 0, trazi: "" };
+const cij = (x: number | null | undefined): string => (x == null ? "–" : fmt(x));
 
 export function cijeneView(ctx: Ctx): HTMLElement {
   const polje = (key: string, field: keyof Cijena, label: string): HTMLElement => {
@@ -24,13 +30,90 @@ export function cijeneView(ctx: Ctx): HTMLElement {
     ctx.store.setCjenovnik(ctx.store.pocetniCjenovnik());
     ctx.rerender();
   };
+
+  const fajl = citajSpremljeni();
+  const izbor = h("input", { type: "file", id: "cjenovnik-fajl", accept: ".xlsx" });
+  izbor.onchange = async () => {
+    const f = izbor.files?.[0];
+    if (!f) return;
+    try {
+      if (f.size > 5_000_000) throw new Error("fajl je prevelik");
+      const novi = citajCjenovnik(f.name, xlsxTekst(new Uint8Array(await f.arrayBuffer())), Date.now());
+      if (!spremiCjenovnik(novi)) throw new Error("preglednik ne dozvoljava spremanje");
+      ctx.rerender();
+    } catch (e) {
+      ctx.toast(`Cjenovnik nije učitan: ${e instanceof Error ? e.message : "neispravan fajl"}`);
+      izbor.value = "";
+    }
+  };
+
+  // Razlike se prvo pokažu: učitavanje fajla samo po sebi ne mijenja cijene u projektu.
+  const razlike = (f: CjenovnikFajl): HTMLElement => {
+    const nove = cijeneSortimenata(f), sad = ctx.store.cjenovnik();
+    const lista = GRUPE.flatMap((g) => SORTIMENTI[g].flatMap((s) => {
+      const k = cijenaKljuc(g, s.id), n = nove[k], c = sad[k];
+      return n && (n.prodaja !== (c?.prodaja ?? null) || n.panj !== (c?.panj ?? null)) ? [{ k, naziv: `${NAZIV_GRUPE[g]}: ${s.naziv}`, c, n }] : [];
+    }));
+    if (!lista.length) return h("p", { className: "warn ok" }, "Cijene u projektu odgovaraju učitanom cjenovniku.");
+    const primijeni = h("button", { type: "button", className: "primary" }, `Primijeni (${lista.length})`);
+    primijeni.onclick = () => { ctx.store.setCjenovnik({ ...sad, ...Object.fromEntries(lista.map((x) => [x.k, x.n])) }); ctx.toast("Cijene su primijenjene."); ctx.rerender(); };
+    return h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Razlike prema cijenama u projektu"), primijeni),
+      h("div", { className: "scroll" }, h("table", {},
+        h("thead", {}, h("tr", {}, ...["Sortiment", "Prodajna sada", "Prodajna nova", "Na panju sada", "Na panju nova"].map((t) => h("th", {}, t)))),
+        h("tbody", {}, ...lista.map((x) => h("tr", {}, h("th", { scope: "row" }, x.naziv), ...[x.c?.prodaja, x.n.prodaja, x.c?.panj, x.n.panj].map((v) => h("td", {}, cij(v)))))))));
+  };
+
+  const pregled = (f: CjenovnikFajl): HTMLElement => {
+    const listovi = f.listovi.filter((l) => !/^sadr/i.test(l.naziv));
+    prikaz.list = Math.min(prikaz.list, listovi.length - 1);
+    const okvir = h("div", { className: "scroll cjenovnik-list" }), nav = h("nav", { className: "pod" });
+    const crtaj = (): void => {
+      const q = prikaz.trazi.trim().toLowerCase(), l = listovi[prikaz.list]!;
+      nav.replaceChildren(...listovi.map((x, i) => {
+        const b = h("button", { type: "button", role: "tab" }, x.naziv);
+        b.setAttribute("aria-selected", String(i === prikaz.list));
+        b.onclick = () => { prikaz.list = i; crtaj(); };
+        return b;
+      }));
+      const kolona = Math.max(...l.redovi.map((r) => r.length));
+      const jeNaslov = (r: readonly string[]): boolean => r.slice(1).every((c) => c === "");
+      // Uz pogodak ostaje i naslov njegove grupe, inače se ne vidi kojoj cijeni red pripada.
+      let grupa: readonly string[] | null = null;
+      const redovi = l.redovi.filter((r) => !/^← /.test(r[0] ?? "")).flatMap((r) => {
+        if (q === "") return [r];
+        if (jeNaslov(r)) { grupa = r; return r.join(" ").toLowerCase().includes(q) ? [r] : []; }
+        if (!r.join(" ").toLowerCase().includes(q)) return [];
+        const g = grupa; grupa = null;
+        return g ? [g, r] : [r];
+      });
+      okvir.replaceChildren(redovi.length ? h("table", { className: "sifarnik" }, h("tbody", {}, ...redovi.map((r) => (jeNaslov(r)
+        ? h("tr", { className: "sum" }, h("td", { colSpan: kolona, className: "tekst" }, r[0] ?? ""))
+        : h("tr", {}, ...Array.from({ length: kolona }, (_, i) => {
+          const c = r[i] ?? "", n = c !== "" && /^\d+(\.\d+)?$/.test(c);
+          return h("td", { className: n ? "" : "tekst" }, n ? fmt(Number(c)).replace(/,00$/, i === 0 ? "" : ",00") : c);
+        })))))) : h("p", { className: "note" }, "Nema reda za ovu pretragu."));
+    };
+    const trazi = h("input", { type: "search", placeholder: "Traži u listu (npr. hrast)", value: prikaz.trazi, ariaLabel: "Traži u cjenovniku" });
+    trazi.oninput = () => { prikaz.trazi = trazi.value; crtaj(); };
+    crtaj();
+    return h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Cijeli cjenovnik"), trazi), nav, okvir);
+  };
+
+  const ukloni = h("button", { type: "button", className: "ghost" }, "Ukloni fajl");
+  ukloni.onclick = () => { ukloniCjenovnik(); ctx.rerender(); };
   return h("div", { className: "stack" },
-    h("p", { className: "note" }, "Cijene u KM/m³, iz fajla s elaboratom. Prazno polje znači da cijena nije poznata."), reset,
-    h("div", { className: "cards" }, ...GRUPE.map((g) => h("section", { className: "block" }, h("h3", {}, NAZIV_GRUPE[g]),
-      h("div", { className: "scroll" }, h("table", { className: "unos omjer" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Sortiment"), h("th", {}, "Prodajna"), h("th", {}, "Na panju"))),
-        h("tbody", {}, ...SORTIMENTI[g].map((s) => {
-          const key = cijenaKljuc(g, s.id);
-          return h("tr", {}, h("th", { scope: "row" }, s.naziv), polje(key, "prodaja", `${s.naziv} prodajna`), polje(key, "panj", `${s.naziv} na panju`));
-        }))))))));
+    h("section", { className: "block" }, h("h3", {}, "Excel cjenovnik"),
+      h("p", { className: "note" }, "Fajl ostaje u ovom pregledniku i nije dio kopije unosa. Iz njega se uzimaju cijene sortimenata (međustovarište i na panju, bez PDV) i usluga sječe i izvoza po kategorijama."),
+      h("div", { className: "alati" }, h("label", { className: "inline" }, fajl ? "Zamijeni: " : "Učitaj: ", izbor), fajl && h("span", { className: "cip" }, `${fajl.naziv}, učitan ${new Date(fajl.datum).toLocaleDateString("bs-BA")}`), fajl && ukloni)),
+    fajl && razlike(fajl),
+    h("section", { className: "block" }, h("div", { className: "blockhead" }, h("h3", {}, "Cijene u projektu (KM/m³)"), reset),
+      h("p", { className: "note" }, "Ove cijene ulaze u prihod i član 67. Prazno polje znači da cijena nije poznata."),
+      h("div", { className: "cards" }, ...GRUPE.map((g) => h("div", {}, h("h3", {}, NAZIV_GRUPE[g]),
+        h("div", { className: "scroll" }, h("table", { className: "unos omjer" },
+          h("thead", {}, h("tr", {}, h("th", {}, "Sortiment"), h("th", {}, "Prodajna"), h("th", {}, "Na panju"))),
+          h("tbody", {}, ...SORTIMENTI[g].map((s) => {
+            const key = cijenaKljuc(g, s.id);
+            return h("tr", {}, h("th", { scope: "row" }, s.naziv), polje(key, "prodaja", `${s.naziv} prodajna`), polje(key, "panj", `${s.naziv} na panju`));
+          })))))))),
+    fajl && pregled(fajl));
 }

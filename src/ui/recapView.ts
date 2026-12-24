@@ -4,7 +4,8 @@ import { zbir } from "../calc/vals";
 import { GRUPE } from "../types";
 import { upozorenja, type Ctx } from "./context";
 import { stavkeOdjela } from "./odjel";
-import { h, pct } from "./dom";
+import { fmt, h, pct } from "./dom";
+import { spremnost } from "./spremnost";
 import { tabela, type Row } from "./table";
 
 export function recapView(ctx: Ctx): HTMLElement {
@@ -36,7 +37,18 @@ export function recapView(ctx: Ctx): HTMLElement {
   ]);
 
   const bezUnosa = stavke.filter((x) => zbir(kolona(x.t.redovi, "c")) === 0).map((x) => `Odsjek ${x.o.odsjek}: doznaka nije unesena.`);
+  const koraci = spremnost(ctx), gotovih = koraci.filter((k) => k.gotovo).length;
+  const kartice = h("div", { className: "koraci" }, ...koraci.map((k) => {
+    const b = h("button", { type: "button", className: k.gotovo ? "korak gotov" : "korak" }, h("b", {}, k.tab), h("span", { className: k.gotovo ? "bedz ok" : "bedz" }, k.gotovo ? "✓ uneseno" : "nedostaje"), h("small", {}, k.opis));
+    b.onclick = () => ctx.idi(k.tab);
+    return b;
+  }));
+  const zb = kolone.map(suma), stat = (naslov: string, v: string, sub: string): HTMLElement => h("div", { className: "stat" }, h("span", {}, naslov), h("strong", {}, v), h("small", {}, sub));
   return h("div", { className: "stack" },
+    h("section", { className: "hero" }, h("div", {}, h("h2", {}, `Odjel ${odsjek.odjel}`), h("div", { className: "podnaslov" }, `GJ ${odsjek.gjBr} ${odsjek.gj}`)),
+      h("div", { className: "cipovi" }, h("span", { className: "cip" }, `${stavke.length} ${stavke.length === 1 ? "odsjek" : "odsjeka"}`), h("span", { className: "cip" }, `${fmt(zb[0]!)} ha`), h("span", { className: "cip" }, `uneseno ${gotovih} od ${koraci.length}`))),
+    kartice,
+    h("div", { className: "stats" }, stat("Pred sječu", fmt(zb[2]!), "m³"), stat("Doznaka", fmt(zb[3]!), "m³"), stat("Doznaka po ha", fmt(zb[0]! > 0 ? zb[3]! / zb[0]! : 0), "m³/ha"), stat("Intenzitet", pct(intenzitet(stavke.flatMap((x) => x.t.redovi))), "doznaka / pred sječu"), stat("Prihod", fmt(zb[5]!), "KM")),
     upozorenja([...bezUnosa, ...stavke.flatMap((x) => [...x.t.upozorenja, ...x.om.upozorenja].map((m) => `Odsjek ${x.o.odsjek}: ${m}`))]),
     h("p", { className: "note" }, "Svaki red je jedan odsjek odjela, zadnji red je zbir. Zapremine su u m³ za cijeli odsjek (ne po ha). Ako su doznaka ili sortimenti prazni, kolone c), d) i novčane kolone su 0: pogledaj kolonu Unos."),
     tabela(`Rekapitulacija odjela ${odsjek.odjel}`, ["Odsjek", "Površina (ha)", "a) U doba uređivanja (m³)", "b) Pred sječu: a + prirast (m³)", "c) Doznaka (m³)",

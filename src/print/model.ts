@@ -1,4 +1,5 @@
 // Sadržaj obrasca "Tabelarni pregled doznačene mase", po uzorku tak_a.rtf. Čiste funkcije, bez Worda.
+import { klasaZaliha } from "../calc/gazdinskeKlase";
 import type { Taksacija, Red } from "../calc/taksacija";
 import { jeCetinar, nule, plus, zbir } from "../calc/vals";
 import type { Odsjek, Vals } from "../types";
@@ -7,7 +8,8 @@ export interface PrintRow { readonly label: string; readonly cells: readonly str
 export interface Sekcija { readonly naslov: string; readonly redovi: readonly PrintRow[] }
 export interface Obrazac { readonly info: readonly (readonly [string, string])[]; readonly strane: readonly [readonly Sekcija[], readonly Sekcija[]] }
 
-export const sistemZa = (gk: number): string => (gk < 2000 ? "Skupinasto-preborni s.g." : "");
+// Prema ŠGO klase s normalom po starosti imaju skupinaste sječe, ostale visoke šume skupinasto-preborne.
+export const sistemZa = (gk: number): string => (klasaZaliha(gk)?.razredi === "starost" ? "Skupinaste sječe" : gk < 2000 ? "Skupinasto-preborni s.g." : "");
 
 const broj = (x: number, dec: number, grupisanje = true): string => {
   const v = Math.abs(x) < 0.5 / 10 ** dec ? 0 : x;
@@ -72,10 +74,19 @@ export function obrazac(o: Odsjek, t: Taksacija, sistem: string): Obrazac {
     },
   };
 
-  const normale = new Map(Object.entries(t.normale ?? {}).map(([k, v]) => [k, uKolone(v)]));
-  const nCet = STALNE_CET, nLis = [["BUKVA", "BUKVA"], ["PLEMENITI LIŠĆARI", "PL.LIŠĆ."], ["OSTALI LIŠĆARI", "OST.T.LIŠĆ."]] as const;
-  const normalna = sekcija("e) NORMALNA ZALIHA U SREDINI TURNUSA (KRUPNO DRVO)", nCet, nLis, iz(normale),
-    t.normale ? saHa(2, 2) : { red: () => Array<string>(8).fill("") });
+  // Normale: po klasama gdje ih ŠGO daje; za klase starosti samo ukupno i po ha. Vrste van stalnih redova dobijaju svoj red.
+  const normale = new Map(Object.entries(t.normaleUkupno ?? {}).map(([k, uk]) => [k, [...uKolone(t.normale?.[k] ?? nule()), uk]]));
+  const stalneN = [["BUKVA", "BUKVA"], ["PLEMENITI LIŠĆARI", "PL.LIŠĆ."], ["OSTALI LIŠĆARI", "OST.T.LIŠĆ."]] as const;
+  const dodatneN = (cet: boolean, stalne: readonly (readonly [string, string])[]): (readonly [string, string])[] =>
+    [...normale.keys()].filter((k) => jeCetinar(k) === cet && !stalne.some(([x]) => x === k)).map((k) => [k, k] as const);
+  const nCet = [...STALNE_CET, ...dodatneN(true, STALNE_CET)], nLis = [...stalneN, ...dodatneN(false, stalneN)];
+  const praznoN = [...prazno, 0];
+  const formatN: Format = { red: (v) => {
+    const uk = v[v.length - 1]!;
+    return [...v.slice(0, -1).map((x) => (t.normale ? broj(x, 2) : "")), broj(uk, 2), broj(P > 0 ? uk / P : 0, 2)];
+  } };
+  const normalna = sekcija("e) NORMALNA ZALIHA U SREDINI TURNUSA (KRUPNO DRVO)", nCet, nLis, (k) => normale.get(k) ?? praznoN,
+    t.normaleUkupno ? formatN : { red: () => Array<string>(8).fill("") });
 
   return {
     info: [

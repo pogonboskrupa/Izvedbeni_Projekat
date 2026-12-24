@@ -1,3 +1,4 @@
+import { unesc } from "../xml";
 import { strFromU8, unzipSync } from "fflate";
 import type { Nalaz } from "./racunskeProvjere";
 
@@ -12,7 +13,6 @@ export interface Struktura {
   readonly font: string; readonly velicina: string; readonly boje: readonly string[];
 }
 
-const unesc = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 const tekstXml = (x: string): string => unesc(Array.from(x.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g), (m) => m[1] ?? "").join(""));
 export const norm = (t: string): string => t.replace(/\d+(?:[.,]\d+)*/g, "#").replace(/\s+/g, " ").trim().toLowerCase();
 const najcesce = (m: Map<string, number>): string => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
