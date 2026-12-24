@@ -2,15 +2,15 @@ import {
   AlignmentType, BorderStyle, Document, Header, HeightRule, ImageRun, Packer, PageBreak, PageNumber, Paragraph, Table, TableCell,
   LineRuleType, TableLayoutType, TableRow, TextDirection, TextRun, VerticalAlign, WidthType, type ISectionOptions,
 } from "docx";
-import { A4, glavaDokumenta, runs, type Blok, type Celija, type Dokument, type Par, type Tab, type Tekst } from "./blocks";
+import { A4, glavaDokumenta, stilovani, type Blok, type Celija, type Dokument, type Par, type Tab, type Tekst } from "./blocks";
 
 const POR = { l: AlignmentType.LEFT, c: AlignmentType.CENTER, r: AlignmentType.RIGHT, j: AlignmentType.JUSTIFIED } as const;
-const OSNOVNI_PT = 11;
+const OSNOVNI_PT = 11, SERIF = "Times New Roman";
 const crna = (stil: (typeof BorderStyle)[keyof typeof BorderStyle] = BorderStyle.SINGLE) => ({ style: stil, size: 4, color: "000000" });
 const nema = { style: BorderStyle.NIL, size: 0, color: "FFFFFF" };
 
 const tekstRun = (r: Tekst, pt: number): TextRun[] => r.t.split("\n").map((text, i) =>
-  new TextRun({ text, break: i ? 1 : undefined, bold: r.b, underline: r.u ? {} : undefined, superScript: r.sup, size: Math.round(pt * 2) }));
+  new TextRun({ text, break: i ? 1 : undefined, bold: r.b, italics: r.i, font: r.serif ? SERIF : undefined, underline: r.u ? {} : undefined, superScript: r.sup, size: Math.round(pt * 2) }));
 
 function odlomak(p: Par): Paragraph {
   const pt = p.pt ?? OSNOVNI_PT;
@@ -27,13 +27,13 @@ function sadrzaj(c: Celija, ptTabele: number, k: Kontekst): Paragraph[] {
   if (c.logo) {
     return [new Paragraph({ children: k.logo ? [new ImageRun({ type: "png", data: k.logo, transformation: { width: 165, height: 39 } })] : [] })];
   }
-  const t = runs(c.t).map((r) => (c.b ? { ...r, b: true } : r));
+  const t = stilovani(c);
   if (t.length === 1 && t[0]!.t === "{{stranica}}") {
-    const s = Math.round(pt * 2);
+    const s = Math.round(pt * 2), font = c.serif ? SERIF : undefined;
     // Kao u uzorku: „Stranica:“ i „N od M“ u dva reda.
     return [
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Stranica:", size: s })] }),
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT, " od ", PageNumber.TOTAL_PAGES], size: s })] }),
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Stranica:", size: s, font })] }),
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT, " od ", PageNumber.TOTAL_PAGES], size: s, font })] }),
     ];
   }
   if (t.length === 1 && t[0]!.t === "Revizija: 0") {
@@ -57,12 +57,13 @@ function tabela(t: Tab, k: Kontekst): Table {
       kolona += span;
       const okvir = c.bez || t.bezOkvira ? nema : crna();
       const unutra = t.isprekidano && !c.bez && ri > 0 ? crna(BorderStyle.DOTTED) : okvir;
+      const linija = <T,>(strana: string, obicna: T) => (c.dvostruko?.includes(strana) ? crna(BorderStyle.DOUBLE) : obicna);
       return new TableCell({
         columnSpan: span, rowSpan: c.redova, width: { size: sirina, type: WidthType.DXA },
-        margins: { left: 60, right: 60, top: 10, bottom: 10 },
-        verticalAlign: c.gore ? VerticalAlign.TOP : VerticalAlign.CENTER,
+        margins: { left: 60, right: 60, top: t.zbijeno ? 0 : 10, bottom: t.zbijeno ? 0 : 10 },
+        verticalAlign: c.gore ? VerticalAlign.TOP : c.dno ? VerticalAlign.BOTTOM : VerticalAlign.CENTER,
         textDirection: c.okomito ? TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT : undefined,
-        borders: { top: unutra, bottom: unutra, left: okvir, right: okvir },
+        borders: { top: linija("g", unutra), bottom: linija("d", unutra), left: linija("l", okvir), right: linija("r", okvir) },
         children: sadrzaj(c, pt, k),
       });
     });
@@ -75,7 +76,7 @@ const blok = (b: Blok, k: Kontekst): Paragraph | Table => (b.vrsta === "par" ? o
 
 export function wordDokument(d: Dokument, logo: Uint8Array | null): Document {
   const k: Kontekst = { logo };
-  const djeca = d.strane.flatMap((strana, i) => [
+  const djeca = (d.tok ? [d.tok] : d.strane).flatMap((strana, i) => [
     ...(i > 0 ? [new Paragraph({ children: [new PageBreak()] })] : []),
     ...strana.map((b) => blok(b, k)),
   ]);

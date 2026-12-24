@@ -1,5 +1,7 @@
 import { opisiStrukturu, type Struktura } from "../ai/struktura";
 import { omjerDokument } from "../print/omjerDok";
+import { citajSpisak } from "../calc/vlake";
+import { vlakeDokument } from "../print/vlakeDok";
 import { prijavaDokument } from "../print/prijavaDok";
 import { zapisnikDokument } from "../print/zapisnikDok";
 import { wordBlob } from "../print/blokDocx";
@@ -24,6 +26,8 @@ export async function reference(ctx: Ctx): Promise<Referenca[]> {
     ["Prijava sječe", async () => bajtovi(await wordBlob(prijavaDokument(o, stavke.filter((x) => zbir(kolona(x.t.redovi, "c")) > 0), polja)))],
     ["Zapisnik o pregledu doznake", async () => bajtovi(await wordBlob(zapisnikDokument(o.odjel, o.gj, stavke.flatMap((x) => x.t.redovi), z, polja)))],
     ["Omjer sortimenata", async () => bajtovi(await wordBlob(omjerDokument(o.odjel, o.gj, z, ctx.store.cjenovnik(), polja)))],
+    // Bez unesenog spiska oblik se poredi s jednim redom, da rečenica o prosjeku ima broj.
+    ["Vlake", async () => { const v = citajSpisak(polja.vl); return bajtovi(await wordBlob(vlakeDokument(o.odjel, o.gj, v.length ? v : [{ broj: "1", duzina: 100, zona: 0 }]))); }],
     ["Taksacioni elementi (obrazac)", async () => bajtovi(await obrazacBlob(obrazac(stavke[0]!.o, stavke[0]!.t, sistemZa(o.gk))))],
     ["Tekstualni dio", async () => napraviTekst(await ucitaj(), { odjel: o.odjel, gj: o.gj, odsjeci: stavke.map(odsjekTekst), polja })],
   ];

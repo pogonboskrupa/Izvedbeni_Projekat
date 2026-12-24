@@ -1,6 +1,6 @@
 {
   "name": "izvedbeni-projekat",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "scripts": {
     "typecheck": "tsc -p . && tsc -p tsconfig.sw.json",

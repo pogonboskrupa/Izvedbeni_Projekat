@@ -2,7 +2,7 @@ import { unesc } from "../xml";
 import { strFromU8, unzipSync } from "fflate";
 import type { Nalaz } from "./racunskeProvjere";
 
-// Zaglavlje se poredi samo do riječi ODJEL (iza nje su promjenjivi podaci: broj odjela, GJ).
+// Zaglavlje se poredi samo do riječi ODJEL (iza nje su promjenjivi podaci: broj odjela, GJ) i bez brojeva: Word nekad sačuva broj stranice u polju, nekad ne.
 // Poređenje oblika Word dokumenta s dokumentom koji pravi aplikacija (štampaj/Word verzija): stranica, zaglavlje, tabele, oznake, font, boje.
 // Promjenjivi podaci (brojevi, imena) se ne porede: cifre se normalizuju, a poredi se samo stalni tekst (naslovi, oznake kolona).
 interface El { readonly t: "p" | "tbl"; readonly tekst: string; readonly kolone: readonly number[]; readonly redova: number; readonly celije: readonly string[] }
@@ -10,13 +10,19 @@ export interface Struktura {
   readonly stranica: { w: number; h: number; top: number; right: number; bottom: number; left: number } | null;
   readonly zaglavlje: string; readonly slika: number;
   readonly elementi: readonly El[];
-  readonly font: string; readonly velicina: string; readonly boje: readonly string[];
+  readonly font: string; readonly velicina: string; readonly fontovi: readonly string[]; readonly velicine: readonly string[]; readonly boje: readonly string[];
 }
 
 const tekstXml = (x: string): string => unesc(Array.from(x.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g), (m) => m[1] ?? "").join(""));
 export const norm = (t: string): string => t.replace(/\d+(?:[.,]\d+)*/g, "#").replace(/\s+/g, " ").trim().toLowerCase();
 const najcesce = (m: Map<string, number>): string => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-const brojiAtr = (x: string, re: RegExp): Map<string, number> => { const m = new Map<string, number>(); for (const r of x.matchAll(re)) m.set(r[1]!, (m.get(r[1]!) ?? 0) + 1); return m; };
+// Po tekstu (run), ne po atributu: tekst bez vlastite oznake nosi font i veličinu iz stila dokumenta.
+const brojiTekst = (doc: string, re: RegExp, osnovno: string): Map<string, number> => {
+  const m = new Map<string, number>();
+  for (const [r] of doc.matchAll(/<w:r[ >](?:(?!<\/w:r>)[\s\S])*<w:t[ >][\s\S]*?<\/w:r>/g)) { const v = re.exec(r)?.[1] ?? osnovno; if (v) m.set(v, (m.get(v) ?? 0) + 1); }
+  return m;
+};
+const FONT = /<w:rFonts [^>]*w:ascii="([^"]+)"/, VELICINA = /<w:sz w:val="(\d+)"/;
 
 export function opisiStrukturu(bytes: Uint8Array): Struktura {
   const z = unzipSync(bytes), citaj = (p: string): string => (z[p] ? strFromU8(z[p]!) : "");
@@ -33,12 +39,15 @@ export function opisiStrukturu(bytes: Uint8Array): Struktura {
       elementi.push({ t: "tbl", tekst: "", kolone, redova: redovi.length, celije: Array.from(m[0].matchAll(/<w:tc>[\s\S]*?<\/w:tc>/g), (c) => norm(tekstXml(c[0]))) });
     } else elementi.push({ t: "p", tekst: norm(tekstXml(m[0])), kolone: [], redova: 0, celije: [] });
   }
+  const stilovi = citaj("word/styles.xml"), normal = Array.from(stilovi.matchAll(/<w:style [\s\S]*?<\/w:style>/g), (m) => m[0]).find((s) => /w:type="paragraph"/.test(s) && /w:default="1"/.test(s)) ?? "";
+  const zadano = /<w:docDefaults>[\s\S]*?<\/w:docDefaults>/.exec(stilovi)?.[0] ?? "", osnovno = (re: RegExp): string => re.exec(normal)?.[1] ?? re.exec(zadano)?.[1] ?? "";
   const sve = doc + zaglavlja.join("");
   const boje = [...new Set([...Array.from(sve.matchAll(/<w:shd [^>]*w:fill="([0-9A-Fa-f]{6})"/g), (m) => `pozadina #${m[1]!.toUpperCase()}`), ...Array.from(sve.matchAll(/<w:color w:val="([0-9A-Fa-f]{6})"/g), (m) => `tekst #${m[1]!.toUpperCase()}`)])]
     .filter((b) => !/#(FFFFFF|000000)$/.test(b));
+  const fontovi = brojiTekst(doc, FONT, osnovno(FONT)), velicine = brojiTekst(doc, VELICINA, osnovno(VELICINA));
   return {
-    stranica, zaglavlje: norm(zaglavlja.map(tekstXml).join(" ")).split(" odjel ")[0] ?? "", slika: (sve.match(/<w:drawing>/g) ?? []).length,
-    elementi, font: najcesce(brojiAtr(doc, /w:ascii="([^"]+)"/g)), velicina: najcesce(brojiAtr(doc, /<w:sz w:val="(\d+)"/g)), boje,
+    stranica, zaglavlje: (norm(zaglavlja.map(tekstXml).join(" ")).split(" odjel ")[0] ?? "").replace(/#/g, "").replace(/\s+/g, " ").trim(), slika: (sve.match(/<w:drawing>/g) ?? []).length,
+    elementi, font: najcesce(fontovi), velicina: najcesce(velicine), fontovi: [...fontovi.keys()], velicine: [...velicine.keys()], boje,
   };
 }
 
@@ -64,8 +73,9 @@ export function uporediStrukturu(dok: string, naziv: string, ref: Struktura, up:
   }
   if (ref.zaglavlje !== up.zaglavlje) dodaj("upozorenje", `Tekst zaglavlja se razlikuje. Očekivano: „${ref.zaglavlje.slice(0, 80) || "(prazno)"}“, u dokumentu: „${up.zaglavlje.slice(0, 80) || "(prazno)"}“.`);
   if (ref.slika !== up.slika) dodaj("upozorenje", `Broj slika (logo): ${up.slika}, očekivano ${ref.slika}.`);
-  if (ref.font && up.font && ref.font !== up.font) dodaj("upozorenje", `Glavni font je ${up.font}, očekivano ${ref.font}.`);
-  if (ref.velicina && up.velicina && ref.velicina !== up.velicina) dodaj("upozorenje", `Najčešća veličina slova je ${Number(up.velicina) / 2} pt, očekivano ${Number(ref.velicina) / 2} pt.`);
+  // Najčešći font zavisi od broja redova u tabelama, pa je razlika samo ako ga u dokumentu uopšte nema.
+  if (ref.font && up.font && !up.fontovi.includes(ref.font)) dodaj("upozorenje", `Glavni font je ${up.font}, očekivano ${ref.font}.`);
+  if (ref.velicina && up.velicina && !up.velicine.includes(ref.velicina)) dodaj("upozorenje", `Najčešća veličina slova je ${Number(up.velicina) / 2} pt, očekivano ${Number(ref.velicina) / 2} pt.`);
   if (up.boje.length) dodaj("greška", `Dokument ima boje (${up.boje.slice(0, 4).join(", ")}); štampa mora biti bez boja.`);
 
   const tr = ref.elementi.filter((e) => e.t === "tbl"), tu = up.elementi.filter((e) => e.t === "tbl");

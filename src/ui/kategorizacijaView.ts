@@ -1,7 +1,7 @@
 import { IZNOS_DODATAK_M, nazivKategorije, SKALE, type Ocjena, type Skala, type Stavka } from "../calc/kategorizacija";
 import { izracunajTroskove, type UsloviZone } from "../calc/troskovi";
 import { usluge } from "../calc/cjenovnikFajl";
-import { brojZona, izPodataka, MAX_ZONA, nazivZone, poljeZone, zone, type Zona } from "../calc/zone";
+import { brojZona, distancaVlaka, izPodataka, MAX_ZONA, nazivZone, poljeZone, zone, type Zona } from "../calc/zone";
 import { aktivniCjenovnik } from "../cjenovnikDb";
 import { parseBroj } from "../parse";
 import { kategorizacijaDokument } from "../print/kategorizacijaDok";
@@ -60,8 +60,10 @@ export function kategorizacijaView(ctx: Ctx): HTMLElement {
       };
       unos = polje;
     }
-    const izracunato = vlastita === "" && racunsko[s.mjera] !== undefined;
-    return h("tr", { className: s.bodovi === null ? "fali" : "" }, h("th", { scope: "row" }, s.naziv, izracunato && h("small", {}, " iz doznake i omjera")),
+    const vlake = s.mjera === "distanca" && dio === "izvoz" && !z.unos.zicara ? distancaVlaka(p.polja(), z.br) : null;
+    const izvor = vlastita === "" ? (vlake !== null ? " iz spiska vlaka" : racunsko[s.mjera] !== undefined ? " iz doznake i omjera" : "")
+      : vlake !== null && vlake !== s.vrijednost ? ` upisano; prosjek vlaka je ${vlake} m` : "";
+    return h("tr", { className: s.bodovi === null ? "fali" : "" }, h("th", { scope: "row" }, s.naziv, izvor !== "" && h("small", {}, izvor)),
       ...(poIzboru ? [h("td", { colSpan: 2, className: "tekst" }, unos)] : [h("td", {}, unos), h("td", { className: "tekst" }, s.rucno ? razred() : s.razred)]), h("td", { className: "bod" }, s.bodovi === null ? "–" : fmtKratko(s.bodovi)));
   }
 

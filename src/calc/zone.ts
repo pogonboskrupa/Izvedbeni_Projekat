@@ -1,4 +1,5 @@
 // Transportne zone odjela: unos kategorizacije se čuva kao tekst u obrascu odjela (kz1_v_nagib, kz1_r_smjer …).
+import { citajSpisak, prosjekZone } from "./vlake";
 import { SORTIMENTI } from "./omjer";
 import { kolona } from "./taksacija";
 import { zbir } from "./vals";
@@ -13,7 +14,11 @@ type Tekstovi = Readonly<Record<string, string>>;
 export interface Zona { readonly br: number; readonly ime: string; readonly udio: number; readonly unos: Unos; readonly sjeca: Ocjena; readonly izvoz: Ocjena; readonly iznos: Ocjena }
 
 export const poljeZone = (br: number, ime: string): string => `kz${br}_${ime}`;
+export const zicaraZone = (p: Tekstovi, br: number): boolean => p[poljeZone(br, "nacin")] === "zicara";
 export const brojZona = (p: Tekstovi): number => Math.min(MAX_ZONA, Math.max(1, Number(p.kz_n) || 1));
+
+// Srednja udaljenost izvoza = prosječna dužina vlaka zone; žičara nema vlaka.
+export const distancaVlaka = (p: Tekstovi, br: number): number | null => prosjekZone(citajSpisak(p.vl), br, brojZona(p));
 
 // Vrijednosti koje aplikacija već ima za odjel (doznaka i omjer); upis u zoni ima prednost.
 export function izPodataka(stavke: readonly { readonly s: OdsjekState; readonly t: Taksacija }[], doznaka: Readonly<Record<Grupa, number>>, unos: OdsjekState["omjer"]): Racunsko {
@@ -36,7 +41,8 @@ export function izPodataka(stavke: readonly { readonly s: OdsjekState; readonly 
 
 export function citajZonu(p: Tekstovi, br: number, racunsko: Racunsko, ukupnoZona: number): Zona {
   const v: Partial<Record<Mjera, number>> = { ...racunsko }, raz: Partial<Record<Mjera, number>> = {};
-  const pre = poljeZone(br, "");
+  const pre = poljeZone(br, ""), vlake = zicaraZone(p, br) ? null : distancaVlaka(p, br);
+  if (vlake !== null) v.distanca = vlake;
   for (const [k, t] of Object.entries(p)) {
     if (!k.startsWith(pre) || t.trim() === "") continue;
     const m = /^([vr])_(\w+)$/.exec(k.slice(pre.length));
@@ -45,7 +51,7 @@ export function citajZonu(p: Tekstovi, br: number, racunsko: Racunsko, ukupnoZon
     if (n !== null && Number.isFinite(n)) (m[1] === "v" ? v : raz)[m[2] as Mjera] = n;
   }
   const polje = (ime: string): string => p[poljeZone(br, ime)] ?? "";
-  const unos: Unos = { zicara: polje("nacin") === "zicara", animal: polje("animal") === "1", cista: polje("cista") === "1", vrijednosti: v, razredi: raz };
+  const unos: Unos = { zicara: zicaraZone(p, br), animal: polje("animal") === "1", cista: polje("cista") === "1", vrijednosti: v, razredi: raz };
   const udio = parseBroj(polje("udio"));
   return { br, ime: polje("ime").trim(), udio: udio !== null && polje("udio").trim() !== "" ? udio / 100 : 1 / ukupnoZona, unos,
     sjeca: ocijeniSjecu(unos), izvoz: ocijeniIzvoz(unos), iznos: ocijeniIznos(unos) };

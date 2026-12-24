@@ -21,6 +21,7 @@ import { prijavaView } from "./ui/prijavaView";
 import { recapView } from "./ui/recapView";
 import { taksacijaView } from "./ui/taksacijaView";
 import { tekstView } from "./ui/tekstView";
+import { vlakeView } from "./ui/vlakeView";
 import { zapisnikView } from "./ui/zapisnikView";
 
 import { VERZIJA } from "./version";
@@ -28,7 +29,7 @@ import { VERZIJA } from "./version";
 type Prikaz = (ctx: Ctx) => HTMLElement;
 // Redoslijed prati izradu projekta: podaci, pa dokumenti, pa šifarnici.
 const GRUPE_TABOVA: readonly (readonly [string, readonly (readonly [string, Prikaz])[]])[] = [
-  ["Podaci", [["Pregled odjela", recapView], ["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Kategorizacija", kategorizacijaView]]],
+  ["Podaci", [["Pregled odjela", recapView], ["Taksacioni podaci", taksacijaView], ["Omjer sortimenata", omjerView], ["Vlake", vlakeView], ["Kategorizacija", kategorizacijaView]]],
   ["Dokumenti", [["Prijava sječe", prijavaView], ["Zapisnik", zapisnikView], ["Tekstualni dio", tekstView]]],
   ["Šifarnici", [["Gazdinske klase", gkView], ["Cjenovnik", cijeneView], ["Postavke", postavkeView]]],
   ...(jeAdmin() ? [["Admin", [["Provjera projekata", provjeraView]]] as const] : []),

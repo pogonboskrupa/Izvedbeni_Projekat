@@ -1,5 +1,10 @@
 # Verzije
 
+## 2.3.0
+- Nova kartica „Vlake“: spisak vlaka s dužinama (ručno, lijepljenjem ili iz Word/Excel fajla), prosjek na najbližih 10 m, štampa i Word „Dužina traktorskih vlaka“ po uzorku.
+- Prosječna dužina vlaka se sama prenosi u Kategorizaciju kao distanca privlačenja, posebno za svaku transportnu zonu; ručno upisana distanca ima prednost.
+- Provjera projekata: dokument „Vlake“ se poredi i po obliku; uklonjeni lažni nalazi za broj stranice u zaglavlju, font i veličinu slova.
+
 ## 2.2.0
 - Aplikacija se može instalirati (PWA) na računar i telefon i radi bez interneta, osim AI provjere. Uz internet se uvijek uzima najnovija verzija, a otvorena aplikacija javlja kad je izašla nova.
 
